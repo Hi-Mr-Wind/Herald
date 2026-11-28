@@ -32,6 +32,9 @@ type Config struct {
 	DBDSN string
 	// PluginsDir 插件目录（plugins.dir / HERALD_PLUGINS_DIR，默认 ./plugins）
 	PluginsDir string
+	// MarketSources 预置的插件市场源地址（market.sources / HERALD_MARKET_SOURCES，逗号分隔）。
+	// nil = 使用内置官方源（market.DefaultSources）；空数组 = 不预置任何源。
+	MarketSources []string
 	// Workers worker 数量（queue.workers / HERALD_WORKERS，默认 4）
 	Workers int
 	// PollInterval outbox 轮询间隔（queue.poll_interval / HERALD_POLL_INTERVAL，默认 200ms）
@@ -77,6 +80,7 @@ var (
 	kDBDriver   = keySpec{"db.driver", "HERALD_DB_DRIVER"}
 	kDBDSN      = keySpec{"db.dsn", "HERALD_DB_DSN"}
 	kPluginsDir = keySpec{"plugins.dir", "HERALD_PLUGINS_DIR"}
+	kMarketSrc  = keySpec{"market.sources", "HERALD_MARKET_SOURCES"}
 	kWorkers    = keySpec{"queue.workers", "HERALD_WORKERS"}
 	kPoll       = keySpec{"queue.poll_interval", "HERALD_POLL_INTERVAL"}
 	kAttempt    = keySpec{"queue.attempt_timeout", "HERALD_ATTEMPT_TIMEOUT"}
@@ -96,7 +100,7 @@ var (
 // knownKeys 是允许出现在配置文件里的全部键（拼错即报错，防静默失效）。
 var knownKeys = map[string]bool{
 	kServerAddr.key: true, kDBDriver.key: true, kDBDSN.key: true,
-	kPluginsDir.key: true, kWorkers.key: true, kPoll.key: true,
+	kPluginsDir.key: true, kMarketSrc.key: true, kWorkers.key: true, kPoll.key: true,
 	kAttempt.key: true, kLease.key: true, kMaxAttempt.key: true,
 	kBaseBack.key: true, kMaxBack.key: true, kMasterKey.key: true,
 	kLogLevel.key: true, kLogFile.key: true, kLogDays.key: true,
@@ -251,6 +255,31 @@ func (s *source) durVal(k keySpec, def time.Duration) (time.Duration, error) {
 	return d, nil
 }
 
+// list 按 "配置文件 > 环境变量 > 缺省值" 取字符串列表；nil 表示未设置（由消费点用内置默认）。
+// 配置文件里写数组（TOML/YAML），环境变量用逗号分隔；显式写空数组返回空列表（= 不预置）。
+func (s *source) list(k keySpec) []string {
+	if s.file != nil && s.file.IsSet(k.key) {
+		raw := s.file.GetStringSlice(k.key)
+		out := make([]string, 0, len(raw))
+		for _, item := range raw {
+			if v := strings.TrimSpace(item); v != "" {
+				out = append(out, v)
+			}
+		}
+		return out
+	}
+	if raw, ok := os.LookupEnv(k.env); ok && strings.TrimSpace(raw) != "" {
+		out := make([]string, 0, 2)
+		for _, item := range strings.Split(raw, ",") {
+			if v := strings.TrimSpace(item); v != "" {
+				out = append(out, v)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
 // scalarString 把 viper 读出的标量统一转字符串（JSON 数字是 float64 等）。
 func scalarString(v any) string {
 	switch t := v.(type) {
@@ -282,6 +311,7 @@ func build(s *source) (Config, error) {
 	c.DBDriver = s.str(kDBDriver, "")
 	c.DBDSN = s.str(kDBDSN, "")
 	c.PluginsDir = s.str(kPluginsDir, "./plugins")
+	c.MarketSources = s.list(kMarketSrc)
 
 	if c.Workers, err = s.intVal(kWorkers, 4); err != nil {
 		return c, err

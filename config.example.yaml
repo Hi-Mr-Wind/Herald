@@ -64,3 +64,10 @@ redis:
   # addr: "192.168.31.28:6379"
   password: ""
   db: 0
+# 插件市场源（可选）：首次启动写入「更新源」列表；删掉本节 = 用内置官方源
+# （GitHub + Gitee 镜像）。env: HERALD_MARKET_SOURCES，逗号分隔。
+# 支持 GitHub / Gitee / 自建 Git（Gitea、GitLab、Gogs）。
+market:
+  sources:
+    - "https://github.com/Hi-Mr-Wind/Herald"
+    - "https://gitee.com/MR-wind/herald"

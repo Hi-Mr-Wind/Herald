@@ -25,6 +25,7 @@ import (
 	"github.com/hi-mr-wind/herald/internal/flow"
 	"github.com/hi-mr-wind/herald/internal/hosted"
 	"github.com/hi-mr-wind/herald/internal/logging"
+	"github.com/hi-mr-wind/herald/internal/market"
 	"github.com/hi-mr-wind/herald/internal/mqtt"
 	"github.com/hi-mr-wind/herald/internal/obs"
 	"github.com/hi-mr-wind/herald/internal/plugin"
@@ -118,6 +119,18 @@ func main() {
 	// 种子用户：空库创建 admin/123456（首次登录强制改密）。
 	if err := auth.EnsureSeedUser(ctx, st); err != nil {
 		log.Error("初始化种子用户失败", "err", err)
+	}
+
+	// 预置插件市场源：源表为空时写入（发布包开箱即带官方源；可用 market.sources 换成
+	// Gitee 镜像或自建 Git）。用户删改过列表后重启不会再次写入。
+	marketSources := cfg.MarketSources
+	if marketSources == nil {
+		marketSources = market.DefaultSources
+	}
+	if n, err := market.EnsureDefaultSources(ctx, st, marketSources); err != nil {
+		log.Warn("写入默认插件市场源失败", "err", err)
+	} else if n > 0 {
+		log.Info("已预置插件市场源", "count", n)
 	}
 
 	registry := plugin.NewRegistry()

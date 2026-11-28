@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -102,19 +103,19 @@ func Install(ctx context.Context, mgr Installer, source store.PluginSource, plug
 // 归档中未发现插件时回退仓库根 raw 探测；并对比本机已装版本填 installed_version/up_to_date。
 // URL 非法直接返回错误；网络/404 等识别失败返回 (带 LastError 的结果, 可读错误)。
 func (c *Client) Resolve(ctx context.Context, st Installed, rawURL string) (*MarketSourceInfo, error) {
-	host, owner, repo, branch, err := ParseSourceURL(rawURL)
+	ref, err := ParseSourceURL(rawURL)
 	if err != nil {
 		return nil, err
 	}
 	info := &MarketSourceInfo{
 		URL:           rawURL,
-		Host:          host,
-		Owner:         owner,
-		Repo:          repo,
-		Branch:        branch,
+		Host:          ref.Kind,
+		Owner:         ref.Owner,
+		Repo:          ref.Repo,
+		Branch:        ref.Branch,
 		LastCheckedAt: time.Now(),
 	}
-	plugins, err := c.resolvePlugins(ctx, host, owner, repo, branch)
+	plugins, err := c.resolvePlugins(ctx, ref)
 	if err != nil {
 		info.LastError = err.Error()
 		return info, err
@@ -125,8 +126,8 @@ func (c *Client) Resolve(ctx context.Context, st Installed, rawURL string) (*Mar
 }
 
 // resolvePlugins 扫描仓库插件清单：优先下载归档扫描；归档失败或其中无插件时回退根 raw 探测。
-func (c *Client) resolvePlugins(ctx context.Context, host, owner, repo, branch string) ([]MarketPluginInfo, error) {
-	archive, zipErr := c.downloadArchive(ctx, host, owner, repo, branch)
+func (c *Client) resolvePlugins(ctx context.Context, ref SourceRef) ([]MarketPluginInfo, error) {
+	archive, zipErr := c.downloadArchive(ctx, ref)
 	if zipErr == nil {
 		found, err := scanArchive(archive)
 		if err != nil {
@@ -137,7 +138,7 @@ func (c *Client) resolvePlugins(ctx context.Context, host, owner, repo, branch s
 		}
 	}
 	// 回退：仓库根 plugin.yaml（raw）。
-	root, ok, err := c.probeRootManifest(ctx, host, owner, repo, branch)
+	root, ok, err := c.probeRootManifest(ctx, ref)
 	if err != nil {
 		if zipErr != nil {
 			return nil, zipErr // 归档错误是主因，报它更可读
@@ -166,7 +167,7 @@ func (c *Client) Install(ctx context.Context, mgr Installer, source store.Plugin
 	if mgr == nil {
 		return nil, errors.New("插件管理器未初始化")
 	}
-	host, owner, repo, branch, err := ParseSourceURL(source.URL)
+	ref, err := ParseSourceURL(source.URL)
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +179,7 @@ func (c *Client) Install(ctx context.Context, mgr Installer, source store.Plugin
 		}
 	}
 
-	archive, err := c.downloadArchive(ctx, host, owner, repo, branch)
+	archive, err := c.downloadArchive(ctx, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -222,78 +223,98 @@ func (c *Client) Install(ctx context.Context, mgr Installer, source store.Plugin
 	return &InstallResult{ID: p.ID(), Version: p.Version(), Updated: updated}, nil
 }
 
-// downloadArchive 下载仓库归档（github: codeload .../zip/refs/heads/<branch>；
-// gitee: .../repository/archive/<branch>.zip）。
+// downloadArchive 下载仓库归档：github 走 codeload、gitee 走 repository/archive，
+// 自建 Git 依次尝试 Gitea/Gogs 与 GitLab 的归档路径。
 // 省略 /tree/<branch> 时按平台默认分支探测；默认分支 404 再回退另一条主干名
-// （GitHub 默认 main、Gitee 默认 master，实际仓库常与之相反）。
-func (c *Client) downloadArchive(ctx context.Context, host, owner, repo, branch string) ([]byte, error) {
-	branches := []string{branch}
-	if branch == defaultBranch(host) {
-		branches = append(branches, alternateBranch(host))
+// （GitHub 与自建 Git 默认 main、Gitee 默认 master，实际仓库常与之相反）。
+func (c *Client) downloadArchive(ctx context.Context, ref SourceRef) ([]byte, error) {
+	branches := []string{ref.Branch}
+	if ref.Branch == defaultBranch(ref.Kind) {
+		branches = append(branches, alternateBranch(ref.Kind))
 	}
 	var lastErr error
 	for _, b := range branches {
-		url := c.archiveURL(host, owner, repo, b)
-		data, status, err := c.fetchGet(ctx, url, maxArchiveBytes)
-		if err != nil {
-			return nil, err
-		}
-		if status == http.StatusOK {
-			return data, nil
-		}
-		lastErr = statusError(url, status)
-		if status != http.StatusNotFound {
-			return nil, lastErr
+		for _, u := range c.archiveCandidates(ref, b) {
+			data, status, err := c.fetchGet(ctx, u, maxArchiveBytes)
+			if err != nil {
+				return nil, err
+			}
+			if status == http.StatusOK {
+				return data, nil
+			}
+			lastErr = statusError(u, status)
+			if status != http.StatusNotFound {
+				return nil, lastErr
+			}
 		}
 	}
 	return nil, lastErr
 }
 
 // alternateBranch 返回另一条常见主干名，用于默认分支回退。
-func alternateBranch(host string) string {
-	if host == HostGitHub {
-		return "master"
+func alternateBranch(kind string) string {
+	if kind == HostGitee {
+		return "main"
 	}
-	return "main"
+	return "master"
 }
 
-// archiveURL 构造仓库归档下载地址。
-func (c Client) archiveURL(host, owner, repo, branch string) string {
+// archiveCandidates 构造仓库归档的候选下载地址（按顺序尝试）。
+func (c Client) archiveCandidates(ref SourceRef, branch string) []string {
 	ep := c.Endpoints.normalized()
-	if host == HostGitHub {
-		return fmt.Sprintf("%s/%s/%s/zip/refs/heads/%s", ep.GitHubZip, owner, repo, branch)
+	switch ref.Kind {
+	case HostGitHub:
+		return []string{fmt.Sprintf("%s/%s/%s/zip/refs/heads/%s", ep.GitHubZip, ref.Owner, ref.Repo, branch)}
+	case HostGitee:
+		return []string{fmt.Sprintf("%s/%s/%s/repository/archive/%s.zip", ep.GiteeZip, ref.Owner, ref.Repo, branch)}
 	}
-	return fmt.Sprintf("%s/%s/%s/repository/archive/%s.zip", ep.GiteeZip, owner, repo, branch)
+	base := ref.RepoURL()
+	return []string{
+		fmt.Sprintf("%s/archive/%s.zip", base, url.PathEscape(branch)),                                           // Gitea / Gogs
+		fmt.Sprintf("%s/archive/refs/heads/%s.zip", base, url.PathEscape(branch)),                                // Gitea 新路径
+		fmt.Sprintf("%s/-/archive/%s/%s-%s.zip", base, url.PathEscape(branch), ref.Repo, url.PathEscape(branch)), // GitLab
+	}
 }
 
-// rootManifestURL 构造仓库根 plugin.yaml 的 raw 地址。
-func (c Client) rootManifestURL(host, owner, repo, branch string) string {
+// rootManifestCandidates 构造仓库根 plugin.yaml 的候选 raw 地址。
+func (c Client) rootManifestCandidates(ref SourceRef, branch string) []string {
 	ep := c.Endpoints.normalized()
-	if host == HostGitHub {
-		return fmt.Sprintf("%s/%s/%s/%s/plugin.yaml", ep.GitHubRaw, owner, repo, branch)
+	switch ref.Kind {
+	case HostGitHub:
+		return []string{fmt.Sprintf("%s/%s/%s/%s/plugin.yaml", ep.GitHubRaw, ref.Owner, ref.Repo, branch)}
+	case HostGitee:
+		return []string{fmt.Sprintf("%s/%s/%s/raw/%s/plugin.yaml", ep.GiteeRaw, ref.Owner, ref.Repo, branch)}
 	}
-	return fmt.Sprintf("%s/%s/%s/raw/%s/plugin.yaml", ep.GiteeRaw, owner, repo, branch)
+	base := ref.RepoURL()
+	return []string{
+		fmt.Sprintf("%s/raw/branch/%s/plugin.yaml", base, url.PathEscape(branch)), // Gitea
+		fmt.Sprintf("%s/raw/%s/plugin.yaml", base, url.PathEscape(branch)),        // Gogs
+		fmt.Sprintf("%s/-/raw/%s/plugin.yaml", base, url.PathEscape(branch)),      // GitLab
+	}
 }
 
 // probeRootManifest 用 raw 端点探测仓库根 plugin.yaml。不存在返回 ok=false。
-func (c *Client) probeRootManifest(ctx context.Context, host, owner, repo, branch string) (pluginManifest, bool, error) {
-	rawURL := c.rootManifestURL(host, owner, repo, branch)
-	data, status, err := c.fetchGet(ctx, rawURL, maxManifestBytes)
-	if err != nil {
-		return pluginManifest{}, false, err
+func (c *Client) probeRootManifest(ctx context.Context, ref SourceRef) (pluginManifest, bool, error) {
+	var lastErr error
+	for _, u := range c.rootManifestCandidates(ref, ref.Branch) {
+		data, status, err := c.fetchGet(ctx, u, maxManifestBytes)
+		if err != nil {
+			return pluginManifest{}, false, err
+		}
+		switch status {
+		case http.StatusOK:
+			m, err := parseManifest(data, "plugin.yaml")
+			if err != nil {
+				return pluginManifest{}, false, err
+			}
+			return m, true, nil
+		case http.StatusNotFound:
+			continue
+		default:
+			lastErr = statusError(u, status)
+		}
 	}
-	switch status {
-	case http.StatusOK:
-	case http.StatusNotFound:
-		return pluginManifest{}, false, nil
-	default:
-		return pluginManifest{}, false, statusError(rawURL, status)
-	}
-	m, err := parseManifest(data, "plugin.yaml")
-	if err != nil {
-		return pluginManifest{}, false, err
-	}
-	return m, true, nil
+	return pluginManifest{}, false, lastErr
 }
 
 // statusError 把非 200 状态转为可读错误。

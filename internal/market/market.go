@@ -57,22 +57,22 @@ type InstallResult struct {
 
 // 错误哨兵。
 var (
-	// ErrUnsupportedHost 表示仓库域名不是 GitHub/Gitee。
-	ErrUnsupportedHost = errors.New("暂仅支持 GitHub/Gitee 公开仓库")
 	// ErrNoPlugin 表示仓库归档与根探测都未发现 plugin.yaml。
 	ErrNoPlugin = errors.New("未在仓库中发现 plugin.yaml")
 )
 
-// 受支持的仓库平台。
+// 源形态：github / gitee / git（自建 Gitea、GitLab、Gogs 等）。
 const (
 	HostGitHub = "github"
 	HostGitee  = "gitee"
+	HostGit    = "git"
 )
 
 // 各平台主干默认分支（可用 /tree/<branch> 覆盖）。
 const (
 	DefaultBranchGitHub = "main"
 	DefaultBranchGitee  = "master"
+	DefaultBranchGit    = "main"
 )
 
 // segmentPattern 是 owner/repo 允许的字符集（首字符字母数字）。
@@ -81,73 +81,128 @@ var segmentPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
 // branchPattern 是分支允许的字符集（允许 /，如 feature/x）。
 var branchPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]*$`)
 
-// ParseSourceURL 解析插件市场仓库地址，返回 host（github|gitee）、owner、repo 与 branch。
-// 支持 https://github.com/{owner}/{repo}[.git][/tree/<branch>] 与 https://gitee.com/... 同形
-// （可省略协议前缀，忽略查询串与片段）；省略 /tree/ 时 branch 取平台主干默认名
-// （GitHub "main"、Gitee "master"）。其余域名返回 ErrUnsupportedHost。
-func ParseSourceURL(rawURL string) (host, owner, repo, branch string, err error) {
-	s := strings.TrimSpace(rawURL)
+// SourceRef 是解析后的 Git 源。
+type SourceRef struct {
+	URL      string // 用户填写的地址（已去首尾空白）
+	Kind     string // github | gitee | git
+	Base     string // scheme://host[:port]，拼归档/raw 地址用
+	HostName string // 主机名（不含端口）
+	Owner    string
+	Repo     string
+	Branch   string
+}
+
+// RepoURL 返回仓库根地址（scheme://host/owner/repo）。
+func (r SourceRef) RepoURL() string {
+	return r.Base + "/" + r.Owner + "/" + r.Repo
+}
+
+// ParseSourceURL 解析插件市场仓库地址。
+//
+// 支持 GitHub、Gitee 与自建 Git（Gitea / GitLab / Gogs 等）：
+//   - https://{host}/{owner}/{repo}[.git]
+//   - .../tree/<branch>，以及 GitLab 的 /-/tree/<branch>、Gitea 的 /src/branch/<branch>
+//
+// 可省略协议前缀（默认 https），忽略查询串与片段；省略分支时取平台主干默认名
+// （GitHub 与自建 Git 为 main、Gitee 为 master）。
+func ParseSourceURL(rawURL string) (SourceRef, error) {
+	ref := SourceRef{URL: strings.TrimSpace(rawURL)}
+	s := ref.URL
 	if s == "" {
-		return "", "", "", "", errors.New("仓库地址不能为空")
+		return SourceRef{}, errors.New("仓库地址不能为空")
 	}
 	if !strings.Contains(s, "://") {
 		s = "https://" + s
 	}
 	u, err := url.Parse(s)
 	if err != nil {
-		return "", "", "", "", fmt.Errorf("仓库地址不合法：%w", err)
+		return SourceRef{}, fmt.Errorf("仓库地址不合法：%w", err)
 	}
-	switch strings.ToLower(u.Scheme) {
-	case "http", "https":
-	default:
-		return "", "", "", "", fmt.Errorf("仓库地址不合法：不支持的协议 %q", u.Scheme)
+	scheme := strings.ToLower(u.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return SourceRef{}, fmt.Errorf("仓库地址不合法：不支持的协议 %q", u.Scheme)
 	}
 	if u.User != nil {
-		return "", "", "", "", errors.New("仓库地址不合法：不允许携带用户信息")
+		return SourceRef{}, errors.New("仓库地址不合法：不允许携带用户信息")
 	}
-	h := strings.ToLower(u.Hostname())
-	switch h {
+	ref.HostName = strings.ToLower(u.Hostname())
+	if ref.HostName == "" {
+		return SourceRef{}, errors.New("仓库地址不合法：缺少主机名")
+	}
+	ref.Base = scheme + "://" + strings.ToLower(u.Host)
+	switch ref.HostName {
 	case "github.com":
-		host = HostGitHub
+		ref.Kind = HostGitHub
 	case "gitee.com":
-		host = HostGitee
+		ref.Kind = HostGitee
 	default:
-		return "", "", "", "", fmt.Errorf("%w：%q", ErrUnsupportedHost, h)
+		ref.Kind = HostGit
 	}
 
-	segs := strings.Split(strings.Trim(u.Path, "/"), "/")
-	if len(segs) < 2 || segs[0] == "" || segs[1] == "" {
-		return "", "", "", "", errors.New("仓库地址不合法：应形如 https://github.com/{owner}/{repo}")
+	segs := splitPath(u.Path)
+	if len(segs) < 2 {
+		return SourceRef{}, errors.New("仓库地址不合法：应形如 https://github.com/{owner}/{repo}")
 	}
-	owner = segs[0]
-	repo = strings.TrimSuffix(segs[1], ".git")
-	if repo == "" {
-		return "", "", "", "", errors.New("仓库地址不合法：仓库名不能为空")
+	ref.Owner = segs[0]
+	ref.Repo = strings.TrimSuffix(segs[1], ".git")
+	if ref.Repo == "" {
+		return SourceRef{}, errors.New("仓库地址不合法：仓库名不能为空")
 	}
-	if !segmentPattern.MatchString(owner) || !segmentPattern.MatchString(repo) {
-		return "", "", "", "", errors.New("仓库地址不合法：owner/repo 含非法字符")
+	if !segmentPattern.MatchString(ref.Owner) || !segmentPattern.MatchString(ref.Repo) {
+		return SourceRef{}, errors.New("仓库地址不合法：owner/repo 含非法字符")
 	}
 
+	rest := segs[2:]
 	switch {
-	case len(segs) == 2:
-		branch = defaultBranch(host)
-	case len(segs) >= 4 && segs[2] == "tree":
-		branch = strings.Join(segs[3:], "/")
-		if !branchPattern.MatchString(branch) || strings.Contains(branch, "..") || strings.Contains(branch, "//") {
-			return "", "", "", "", errors.New("仓库地址不合法：分支名含非法字符")
-		}
+	case len(rest) == 0:
+		ref.Branch = defaultBranch(ref.Kind)
+	case rest[0] == "tree":
+		ref.Branch, err = parseBranch(rest[1:])
+	case len(rest) >= 2 && rest[0] == "-" && rest[1] == "tree":
+		ref.Branch, err = parseBranch(rest[2:])
+	case len(rest) >= 2 && rest[0] == "src" && rest[1] == "branch":
+		ref.Branch, err = parseBranch(rest[2:])
 	default:
-		return "", "", "", "", errors.New("仓库地址不合法：仅支持仓库根地址或 /tree/<branch>")
+		return SourceRef{}, errors.New("仓库地址不合法：仅支持仓库根地址或 /tree/<branch>")
 	}
-	return host, owner, repo, branch, nil
+	if err != nil {
+		return SourceRef{}, err
+	}
+	return ref, nil
+}
+
+// splitPath 把 URL 路径切成非空段。
+func splitPath(p string) []string {
+	var out []string
+	for _, s := range strings.Split(strings.Trim(p, "/"), "/") {
+		if s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// parseBranch 解析 /tree/ 之后的段：多段视为含 / 的分支名（如 release/1.x）。
+func parseBranch(segs []string) (string, error) {
+	if len(segs) == 0 {
+		return "", errors.New("仓库地址不合法：缺少分支名")
+	}
+	branch := strings.Join(segs, "/")
+	if !branchPattern.MatchString(branch) || strings.Contains(branch, "..") || strings.Contains(branch, "//") {
+		return "", errors.New("仓库地址不合法：分支名含非法字符")
+	}
+	return branch, nil
 }
 
 // defaultBranch 返回平台主干默认分支名。
-func defaultBranch(host string) string {
-	if host == HostGitee {
+func defaultBranch(kind string) string {
+	switch kind {
+	case HostGitee:
 		return DefaultBranchGitee
+	case HostGitHub:
+		return DefaultBranchGitHub
 	}
-	return DefaultBranchGitHub
+	return DefaultBranchGit
 }
 
 // compareVersions 比较两个 x.y.z 版本：-1 = a<b、0 = 相等、1 = a>b。

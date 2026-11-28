@@ -77,8 +77,8 @@ func toMarketSourceDTO(p store.PluginSource, plugins []market.MarketPluginInfo) 
 		t := p.CreatedAt
 		dto.CreatedAt = &t
 	}
-	if _, _, _, branch, err := market.ParseSourceURL(p.URL); err == nil {
-		dto.Branch = branch
+	if ref, err := market.ParseSourceURL(p.URL); err == nil {
+		dto.Branch = ref.Branch
 	}
 	return dto
 }
@@ -92,7 +92,7 @@ func (s *Server) handleMarketResolve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.URL = strings.TrimSpace(req.URL)
-	if _, _, _, _, err := market.ParseSourceURL(req.URL); err != nil {
+	if _, err := market.ParseSourceURL(req.URL); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -130,7 +130,7 @@ func (s *Server) handleMarketCreateSource(w http.ResponseWriter, r *http.Request
 		return
 	}
 	req.URL = strings.TrimSpace(req.URL)
-	host, owner, repo, _, err := market.ParseSourceURL(req.URL)
+	ref, err := market.ParseSourceURL(req.URL)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
@@ -138,9 +138,9 @@ func (s *Server) handleMarketCreateSource(w http.ResponseWriter, r *http.Request
 	rec := store.PluginSource{
 		ID:        core.NewID("src"),
 		URL:       req.URL,
-		Host:      host,
-		Owner:     owner,
-		Repo:      repo,
+		Host:      ref.Kind,
+		Owner:     ref.Owner,
+		Repo:      ref.Repo,
 		CreatedAt: time.Now(),
 	}
 	if err := s.Store.CreatePluginSource(r.Context(), rec); err != nil {

@@ -337,17 +337,6 @@ func TestResolveNoPlugin(t *testing.T) {
 	}
 }
 
-func TestResolveRejectsForeignHost(t *testing.T) {
-	c := NewClient()
-	info, err := c.Resolve(context.Background(), nil, "https://gitlab.com/acme/demo")
-	if err == nil || !strings.Contains(err.Error(), "暂仅支持 GitHub/Gitee 公开仓库") {
-		t.Fatalf("期望拒绝对外域名，实为 %v", err)
-	}
-	if info != nil {
-		t.Fatalf("URL 非法不应返回结果: %+v", info)
-	}
-}
-
 func TestResolveDuplicatePluginID(t *testing.T) {
 	repo := fakeRepo{
 		owner: "acme", repo: "mono", branch: "main",
@@ -472,14 +461,6 @@ func TestInstallMissingPluginID(t *testing.T) {
 	_, err := c.Install(context.Background(), &fakeManager{}, srcOf("https://github.com/acme/demo"), "  ")
 	if err == nil || !strings.Contains(err.Error(), "plugin_id") {
 		t.Fatalf("期望缺少 plugin_id 错误，实为 %v", err)
-	}
-}
-
-func TestInstallRejectsForeignHost(t *testing.T) {
-	c := NewClient()
-	_, err := c.Install(context.Background(), &fakeManager{}, srcOf("https://gitlab.com/acme/demo"), "demo")
-	if err == nil || !strings.Contains(err.Error(), "暂仅支持 GitHub/Gitee 公开仓库") {
-		t.Fatalf("期望拒绝对外域名，实为 %v", err)
 	}
 }
 

@@ -561,3 +561,32 @@ func TestParseLogLevel(t *testing.T) {
 		t.Error("非法级别应报错")
 	}
 }
+
+func TestMarketSourcesFromEnv(t *testing.T) {
+	t.Setenv("HERALD_DB_DRIVER", "postgres")
+	t.Setenv("HERALD_DB_DSN", "postgres://localhost/herald")
+	t.Setenv("HERALD_MARKET_SOURCES", "https://git.example.com/acme/demo, https://gitee.com/MR-wind/herald")
+	c, err := LoadFromEnv()
+	if err != nil {
+		t.Fatalf("LoadFromEnv: %v", err)
+	}
+	if len(c.MarketSources) != 2 {
+		t.Fatalf("MarketSources = %v，期望 2 条", c.MarketSources)
+	}
+	if c.MarketSources[0] != "https://git.example.com/acme/demo" || c.MarketSources[1] != "https://gitee.com/MR-wind/herald" {
+		t.Fatalf("MarketSources = %v", c.MarketSources)
+	}
+}
+
+func TestMarketSourcesUnsetIsNil(t *testing.T) {
+	t.Setenv("HERALD_DB_DRIVER", "postgres")
+	t.Setenv("HERALD_DB_DSN", "postgres://localhost/herald")
+	t.Setenv("HERALD_MARKET_SOURCES", "")
+	c, err := LoadFromEnv()
+	if err != nil {
+		t.Fatalf("LoadFromEnv: %v", err)
+	}
+	if c.MarketSources != nil {
+		t.Fatalf("未配置时应为 nil（用内置默认），实际 %v", c.MarketSources)
+	}
+}

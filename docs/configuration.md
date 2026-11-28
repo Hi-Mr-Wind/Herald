@@ -57,6 +57,7 @@ server.addr: ":8080"   # 扁平点号
 | `db.driver` | `HERALD_DB_DRIVER` | —（必填） | `postgres` 或 `mysql` |
 | `db.dsn` | `HERALD_DB_DSN` | —（必填） | 数据库连接串 |
 | `plugins.dir` | `HERALD_PLUGINS_DIR` | `./plugins` | 插件目录 |
+| `market.sources` | `HERALD_MARKET_SOURCES` | 内置官方源 | 预置的插件市场源（数组；env 用逗号分隔），首次启动写入 |
 | `queue.workers` | `HERALD_WORKERS` | `4` | worker 并发数（≥ 1） |
 | `queue.poll_interval` | `HERALD_POLL_INTERVAL` | `200ms` | outbox 轮询间隔（Go 时长） |
 | `queue.attempt_timeout` | `HERALD_ATTEMPT_TIMEOUT` | `15s` | 单次投递尝试超时（Go 时长） |
@@ -73,6 +74,27 @@ server.addr: ":8080"   # 扁平点号
 | `redis.db` | `HERALD_REDIS_DB` | `0` | Redis DB 序号（>= 0） |
 
 时长值用 Go 时长格式：`200ms`、`2s`、`1m30s`、`5m`、`1h`。
+
+### 插件市场源
+
+`market.sources` 是**首次启动**写入「更新源」列表的仓库地址数组；只写一份，之后
+管理台上的增删改就是唯一事实来源（重启不会把默认源加回来）。
+
+- 不配置（或删掉该键）= 内置官方源：`https://github.com/Hi-Mr-Wind/Herald` 与
+  `https://gitee.com/MR-wind/herald`；
+- 配置空数组 = 不预置任何源；
+- 支持 GitHub、Gitee 与自建 Git（Gitea / GitLab / Gogs）：自建源按
+  `/archive/<branch>.zip`、`/archive/refs/heads/<branch>.zip`、`/-/archive/<branch>/<repo>-<branch>.zip`
+  依次尝试，可用 `http://` 与非标准端口。
+
+```toml
+[market]
+sources = ["https://git.example.com/acme/herald-plugins"]
+```
+
+```bash
+HERALD_MARKET_SOURCES="https://git.example.com/acme/herald-plugins,https://gitee.com/MR-wind/herald"
+```
 
 `log.level` 与管理面「全局设置」页的关系：它是**启动基线**；存储里显式保存过
 `log_level` 的话启动以保存值为准。设置页热调节（PUT /v1/admin/settings）随时生效，

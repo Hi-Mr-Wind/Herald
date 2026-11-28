@@ -237,7 +237,7 @@ export default function Plugins() {
       <div className="card">
         <h2>插件市场</h2>
         <div className="muted">
-          填入 GitHub / Gitee 仓库地址，自动识别其中的插件清单，用于下载、安装与后续更新。
+          填入 Git 仓库地址（GitHub / Gitee / 自建 Gitea、GitLab、Gogs），自动识别其中的插件清单，用于下载、安装与后续更新。
         </div>
         <div className="toolbar mk-resolve-bar">
           <input
@@ -257,7 +257,7 @@ export default function Plugins() {
             {resolving ? '识别中…' : '识别'}
           </button>
           <div className="spacer" />
-          <span className="muted">支持 github.com / gitee.com 仓库地址</span>
+          <span className="muted">支持 GitHub / Gitee / 自建 Git（Gitea、GitLab、Gogs）</span>
         </div>
         {resolveErr && (
           <div className="msg">
@@ -322,6 +322,9 @@ export default function Plugins() {
       {/* —— 已存更新源 —— */}
       <div className="card">
         <h2>更新源</h2>
+        <div className="muted">
+          首次启动已预置官方源（GitHub + Gitee 镜像），可删除或替换成自建 Git。
+        </div>
         <div className="toolbar">
           <div className="spacer" />
           <span className="muted">{srcLoading ? '加载中…' : `共 ${sources.length} 个更新源`}</span>
@@ -335,7 +338,7 @@ export default function Plugins() {
           <div className="empty">
             <span className="empty-ico">📦</span>
             <b>暂无更新源</b>
-            在上方「插件市场」输入 GitHub / Gitee 仓库地址，识别后点击「添加为更新源」。
+            在上方「插件市场」输入 Git 仓库地址，识别后点击「添加为更新源」。
           </div>
         ) : (
           sources.map((s) => (

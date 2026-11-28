@@ -1267,7 +1267,15 @@ curl.exe -sS -X DELETE $BASE/v1/admin/plugins/my-push -H "Authorization: Bearer 
 <a id="api-market"></a>
 ### 2.6 插件市场
 
-从 Git 仓库（GitHub/Gitee 等）识别、登记、安装插件。
+从 Git 仓库识别、登记、安装插件。支持 GitHub、Gitee 与自建 Git（Gitea、GitLab、Gogs）：
+
+- 地址形如 `https://{host}/{owner}/{repo}`（`.git` 后缀可省），可带 `/tree/<branch>`
+  （GitLab 的 `/-/tree/`、Gitea 的 `/src/branch/` 同样识别）；省略分支时按平台默认分支探测
+  （GitHub 与自建 Git 用 `main`，Gitee 用 `master`，默认分支 404 会回退另一条主干名）。
+- 识别以**仓库归档里的每个 `plugin.yaml`** 为解析点：官方仓库的 `plugins/` 与社区仓库的
+  `community/` 都会被一次性识别，不需要把地址指到子目录。
+- 发布包首次启动会预置官方源（GitHub 主站 + Gitee 镜像），可用配置 `market.sources`
+  或环境变量 `HERALD_MARKET_SOURCES` 换成自建 Git；源列表为空时才会写入，之后以管理台为准。
 
 **市场源对象**（`MarketSource`）：
 
