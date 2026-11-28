@@ -285,6 +285,13 @@ export interface MarketPluginInfo {
   up_to_date?: boolean;
 }
 
+export interface MarketBatchResult {
+  id: string;
+  version?: string;
+  updated?: boolean;
+  error?: string;
+}
+
 export interface MarketSource {
   id: string;
   url: string;

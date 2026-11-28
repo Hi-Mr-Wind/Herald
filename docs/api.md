@@ -1,7 +1,7 @@
 # Herald API 接入文档
 
 > **本文读者**：要把 Herald 接进自己系统的开发者（发送方与管理端集成方）；
-> 读完能拿着 curl 逐条接入全部 53 个端点，并掌握鉴权、幂等、错误与分页约定。
+> 读完能拿着 curl 逐条接入全部 54 个端点，并掌握鉴权、幂等、错误与分页约定。
 > 只想发消息的对接方看 [integration.md](integration.md)（对接方接入指南）——
 > 精简版只含发送方需要的 API；**字段以本文为准**（两文字段表均对照
 > `internal/api/*.go` 的 JSON 标签校核）。
@@ -32,7 +32,7 @@
     - [GET /v1/admin/plugins](#get-plugins) · [GET /v1/admin/plugins/{id}/readme](#get-plugin-readme) · [POST /v1/admin/plugins](#post-plugins) · [POST /v1/admin/plugins/{id}/enable](#post-plugin-enable) · [POST /v1/admin/plugins/{id}/disable](#post-plugin-disable) · [DELETE /v1/admin/plugins/{id}](#delete-plugin)
   - [2.6 插件市场](#api-market)
     - [POST /v1/admin/market/resolve](#post-market-resolve) · [GET /v1/admin/market/sources](#get-market-sources) · [POST /v1/admin/market/sources](#post-market-sources)
-    - [POST /v1/admin/market/sources/{id}/refresh](#post-market-refresh) · [POST /v1/admin/market/sources/{id}/install](#post-market-install) · [DELETE /v1/admin/market/sources/{id}](#delete-market-source)
+    - [POST /v1/admin/market/sources/{id}/refresh](#post-market-refresh) · [POST /v1/admin/market/sources/{id}/install](#post-market-install) · [POST /v1/admin/market/sources/{id}/install_batch](#post-market-install-batch) · [DELETE /v1/admin/market/sources/{id}](#delete-market-source)
   - [2.7 运维](#api-ops)
     - [GET /v1/admin/settings](#get-settings) · [PUT /v1/admin/settings](#put-settings) · [GET /v1/admin/metrics/summary](#get-metrics-summary) · [GET /v1/admin/logs](#get-logs) · [GET /v1/admin/audit](#get-audit) · [GET /healthz](#get-healthz) · [GET /metrics](#get-metrics) · [POST /mcp](#post-mcp)
 - [3. 端到端示例](#e2e)
@@ -195,7 +195,7 @@ limit 拖垮库，`offset < 0` 取 0）。
 > `-H "Content-Type: application/json"`，下文示例中照写。
 
 <a id="endpoint-index"></a>
-### 2.0 端点速查表（53 个）
+### 2.0 端点速查表（54 个）
 
 | # | 方法 | 路径 | 一句话 |
 |---|---|---|---|
@@ -243,15 +243,16 @@ limit 拖垮库，`offset < 0` 取 0）。
 | 42 | POST | `/v1/admin/market/sources` | 登记市场源 |
 | 43 | POST | `/v1/admin/market/sources/{id}/refresh` | 重新识别市场源 |
 | 44 | POST | `/v1/admin/market/sources/{id}/install` | 从市场源安装插件 |
-| 45 | DELETE | `/v1/admin/market/sources/{id}` | 删除市场源 |
-| 46 | GET | `/v1/admin/settings` | 读取全局设置（16 键） |
-| 47 | PUT | `/v1/admin/settings` | 更新全局设置（热生效） |
-| 48 | GET | `/v1/admin/metrics/summary` | 指标汇总（首页图表） |
-| 49 | GET | `/v1/admin/logs` | 最近系统日志 |
-| 50 | GET | `/v1/admin/audit` | 审计日志（分页） |
-| 51 | GET | `/healthz` | 存活检查（免鉴权） |
-| 52 | GET | `/metrics` | Prometheus 指标 |
-| 53 | POST | `/mcp` | MCP Streamable HTTP 端点 |
+| 45 | POST | `/v1/admin/market/sources/{id}/install_batch` | 批量安装/更新该源插件（逐条结果） |
+| 46 | DELETE | `/v1/admin/market/sources/{id}` | 删除市场源 |
+| 47 | GET | `/v1/admin/settings` | 读取全局设置（16 键） |
+| 48 | PUT | `/v1/admin/settings` | 更新全局设置（热生效） |
+| 49 | GET | `/v1/admin/metrics/summary` | 指标汇总（首页图表） |
+| 50 | GET | `/v1/admin/logs` | 最近系统日志 |
+| 51 | GET | `/v1/admin/audit` | 审计日志（分页） |
+| 52 | GET | `/healthz` | 存活检查（免鉴权） |
+| 53 | GET | `/metrics` | Prometheus 指标 |
+| 54 | POST | `/mcp` | MCP Streamable HTTP 端点 |
 
 <a id="api-auth"></a>
 ### 2.1 认证
@@ -1361,6 +1362,41 @@ curl.exe -sS -X POST $BASE/v1/admin/market/sources/src_abc123/install \
 ```
 
 **注意事项**：只用可信仓库——安装即执行插件代码（沙箱与权限模型见 plugin-spec §8）。
+
+<a id="post-market-install-batch"></a>
+#### POST /v1/admin/market/sources/{id}/install_batch
+
+**用途**：从同一市场源批量安装/更新多个插件 —— 归档只下载一次，逐个重打包、验签、安装。
+单个插件失败不影响其它插件（失败原因记在该条结果里），整体仍返回 200。
+
+**请求参数**（body）：`{"plugin_ids": ["my-push", "other-push"]}`（必填非空；重复 id 自动去重）。
+
+**返回值**（200）：
+
+```json
+{
+  "results": [
+    {"id": "my-push", "version": "1.2.0", "updated": true},
+    {"id": "other-push", "error": "版本 0.9.0 低于已装 1.0.0"}
+  ]
+}
+```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `results[].id` | string | 插件 ID |
+| `results[].version` / `updated` | string? / bool? | 成功时的版本与是否升级 |
+| `results[].error` | string? | 该插件失败原因（成功时为空） |
+
+错误：`400`（`plugin_ids 不能为空` / 归档下载、解析等整体失败）；`404` 源不存在；`500`。
+
+```bash
+curl.exe -sS -X POST $BASE/v1/admin/market/sources/src_abc123/install_batch \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"plugin_ids":["my-push","other-push"]}'
+```
+
+**注意事项**：与单个安装共用同一条验签与版本闸门；只对可信源做批量操作。
 
 <a id="delete-market-source"></a>
 #### DELETE /v1/admin/market/sources/{id}

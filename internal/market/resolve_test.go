@@ -599,3 +599,56 @@ func TestResolveGiteeSendsDownloaderUA(t *testing.T) {
 		t.Fatalf("应识别 webhook，实际 %+v", info.Plugins)
 	}
 }
+
+// TestInstallManyInstallsAll 批量安装：一次下载归档，逐个安装，重复 id 去重。
+func TestInstallManyInstallsAll(t *testing.T) {
+	repo := fakeRepo{
+		owner: "acme", repo: "mono", branch: "main",
+		archive: makeZip(t, map[string]string{
+			"mono-main/plugins/pa/plugin.yaml": pluginYAML("pa", "A", "1.0.0", "d"),
+			"mono-main/plugins/pb/plugin.yaml": pluginYAML("pb", "B", "1.0.0", "d"),
+		}),
+	}
+	c := repo.client(t)
+	mgr := &fakeManager{}
+	res, err := c.InstallMany(context.Background(), mgr, srcOf("https://github.com/acme/mono"), []string{"pa", "pb", "pa"})
+	if err != nil {
+		t.Fatalf("InstallMany: %v", err)
+	}
+	if len(res) != 2 {
+		t.Fatalf("重复 id 应去重为 2 条，实际 %d：%+v", len(res), res)
+	}
+	for _, r := range res {
+		if r.Error != "" || r.Version != "1.0.0" {
+			t.Fatalf("结果异常: %+v", r)
+		}
+	}
+	if len(mgr.received) != 2 {
+		t.Fatalf("应安装 2 个包，实际 %d", len(mgr.received))
+	}
+}
+
+// TestInstallManyPartialFailure 单个插件失败不影响其它插件，错误记在该条结果里。
+func TestInstallManyPartialFailure(t *testing.T) {
+	repo := fakeRepo{
+		owner: "acme", repo: "mono", branch: "main",
+		archive: makeZip(t, map[string]string{
+			"mono-main/plugins/pa/plugin.yaml": pluginYAML("pa", "A", "1.0.0", "d"),
+		}),
+	}
+	c := repo.client(t)
+	mgr := &fakeManager{}
+	res, err := c.InstallMany(context.Background(), mgr, srcOf("https://github.com/acme/mono"), []string{"pa", "missing"})
+	if err != nil {
+		t.Fatalf("InstallMany: %v", err)
+	}
+	if len(res) != 2 {
+		t.Fatalf("应有 2 条结果，实际 %d", len(res))
+	}
+	if res[0].Error != "" || res[0].Version != "1.0.0" {
+		t.Fatalf("第一个应成功: %+v", res[0])
+	}
+	if res[1].Error == "" {
+		t.Fatalf("缺失插件应带错误: %+v", res[1])
+	}
+}

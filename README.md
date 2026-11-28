@@ -150,7 +150,7 @@ To publish your own: add `community/<id>/`, run it locally, open a PR. See
 | Doc | Contents |
 |---|---|
 | [docs/integration.md](docs/integration.md) | Sending guide: REST API, result callbacks, common scenarios |
-| [docs/api.md](docs/api.md) | API reference: 48 endpoints with parameters and curl examples |
+| [docs/api.md](docs/api.md) | API reference: 54 endpoints with parameters and curl examples |
 | [docs/message-format.md](docs/message-format.md) | Message format: canonical payload keys, formats, attachments, fallback matrix |
 | [docs/plugin-development.md](docs/plugin-development.md) | Plugin development: declarative and script-js walkthroughs |
 | [docs/configuration.md](docs/configuration.md) | Configuration: file keys, environment variables, logging |

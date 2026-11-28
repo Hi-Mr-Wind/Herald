@@ -143,7 +143,7 @@ flowchart LR
 | 文档 | 内容 |
 |---|---|
 | [docs/integration.md](docs/integration.md) | 对接接入：发消息 API、结果回调、常见场景 |
-| [docs/api.md](docs/api.md) | API 全量参考：48 个端点的参数、返回值与 curl 示例 |
+| [docs/api.md](docs/api.md) | API 全量参考：54 个端点的参数、返回值与 curl 示例 |
 | [docs/message-format.md](docs/message-format.md) | 消息格式：payload 规范键、format、附件、降级矩阵 |
 | [docs/plugin-development.md](docs/plugin-development.md) | 插件开发：declarative 与 script-js 上手 |
 | [docs/configuration.md](docs/configuration.md) | 配置：配置文件键、环境变量、日志 |

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -44,12 +45,23 @@ type marketInstallRequest struct {
 	PluginID string `json:"plugin_id"`
 }
 
+// marketBatchInstallRequest 是批量安装请求（{"plugin_ids": ["a","b"]}）。
+type marketBatchInstallRequest struct {
+	PluginIDs []string `json:"plugin_ids"`
+}
+
+// marketBatchInstallDTO 是批量安装响应（逐条结果；单条失败不影响其它）。
+type marketBatchInstallDTO struct {
+	Results []market.BatchInstallResult `json:"results"`
+}
+
 func (s *Server) registerMarketRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/admin/market/resolve", s.handleMarketResolve)
 	mux.HandleFunc("GET /v1/admin/market/sources", s.handleMarketListSources)
 	mux.HandleFunc("POST /v1/admin/market/sources", s.handleMarketCreateSource)
 	mux.HandleFunc("POST /v1/admin/market/sources/{id}/refresh", s.handleMarketRefreshSource)
 	mux.HandleFunc("POST /v1/admin/market/sources/{id}/install", s.handleMarketInstall)
+	mux.HandleFunc("POST /v1/admin/market/sources/{id}/install_batch", s.handleMarketInstallBatch)
 	mux.HandleFunc("DELETE /v1/admin/market/sources/{id}", s.handleMarketDeleteSource)
 }
 
@@ -211,6 +223,40 @@ func (s *Server) handleMarketInstall(w http.ResponseWriter, r *http.Request) {
 	}
 	s.audit(r, "market.install", "plugin", res.ID, res.Version)
 	writeJSON(w, http.StatusOK, marketInstallResultDTO{ID: res.ID, Version: res.Version, Updated: res.Updated})
+}
+
+// handleMarketInstallBatch POST /v1/admin/market/sources/{id}/install_batch：
+// 一次下载归档、批量安装/更新多个插件；单条失败记在该条结果里，整体仍返回 200。
+func (s *Server) handleMarketInstallBatch(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	var req marketBatchInstallRequest
+	if err := readJSON(w, r, &req); err != nil {
+		writeErr(w, http.StatusBadRequest, "请求体不是合法 JSON: "+err.Error())
+		return
+	}
+	if len(req.PluginIDs) == 0 {
+		writeErr(w, http.StatusBadRequest, "plugin_ids 不能为空")
+		return
+	}
+	rec, err := s.Store.GetPluginSource(r.Context(), id)
+	if err != nil {
+		mapStoreErr(w, err)
+		return
+	}
+	results, err := marketCli.InstallMany(r.Context(), s.marketManager(), *rec, req.PluginIDs)
+	if err != nil {
+		s.audit(r, "market.install_batch", "market", id, "失败: "+err.Error())
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	ok := 0
+	for _, res := range results {
+		if res.Error == "" {
+			ok++
+		}
+	}
+	s.audit(r, "market.install_batch", "market", id, fmt.Sprintf("%d/%d 成功", ok, len(results)))
+	writeJSON(w, http.StatusOK, marketBatchInstallDTO{Results: results})
 }
 
 // handleMarketDeleteSource DELETE /v1/admin/market/sources/{id}：删除源（204）。

@@ -171,21 +171,73 @@ func (c *Client) Install(ctx context.Context, mgr Installer, source store.Plugin
 	if err != nil {
 		return nil, err
 	}
+	archive, found, err := c.fetchPlugins(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+	return installScanned(mgr, archive, found, pluginID)
+}
+
+// InstallMany 一次下载归档、批量安装/更新多个插件：归档与扫描只做一次，
+// 单个插件失败只记在该项结果里（不中断其它插件），整体错误仅限下载/解析等致命失败。
+func (c *Client) InstallMany(ctx context.Context, mgr Installer, source store.PluginSource, pluginIDs []string) ([]BatchInstallResult, error) {
+	if mgr == nil {
+		return nil, errors.New("插件管理器未初始化")
+	}
+	ids := make([]string, 0, len(pluginIDs))
+	seen := map[string]bool{}
+	for _, raw := range pluginIDs {
+		id := strings.TrimSpace(raw)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		return nil, errors.New("plugin_ids 不能为空")
+	}
+	ref, err := ParseSourceURL(source.URL)
+	if err != nil {
+		return nil, err
+	}
+	archive, found, err := c.fetchPlugins(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+	results := make([]BatchInstallResult, 0, len(ids))
+	for _, id := range ids {
+		res, err := installScanned(mgr, archive, found, id)
+		if err != nil {
+			results = append(results, BatchInstallResult{ID: id, Error: err.Error()})
+			continue
+		}
+		results = append(results, BatchInstallResult{ID: res.ID, Version: res.Version, Updated: res.Updated})
+	}
+	return results, nil
+}
+
+// fetchPlugins 下载仓库归档并扫描插件清单（Install / InstallMany 共用）。
+func (c *Client) fetchPlugins(ctx context.Context, ref SourceRef) ([]byte, []scannedPlugin, error) {
+	archive, err := c.downloadArchive(ctx, ref)
+	if err != nil {
+		return nil, nil, err
+	}
+	found, err := scanArchive(archive)
+	if err != nil {
+		return nil, nil, err
+	}
+	return archive, found, nil
+}
+
+// installScanned 从已扫描的归档里打包安装单个插件（重打包 → 验签 → 交给 Manager）。
+func installScanned(mgr Installer, archive []byte, found []scannedPlugin, pluginID string) (*InstallResult, error) {
 	updated := false
 	for _, inf := range mgr.List() {
 		if inf.ID == pluginID {
 			updated = true
 			break
 		}
-	}
-
-	archive, err := c.downloadArchive(ctx, ref)
-	if err != nil {
-		return nil, err
-	}
-	found, err := scanArchive(archive)
-	if err != nil {
-		return nil, err
 	}
 	var target *scannedPlugin
 	for i := range found {

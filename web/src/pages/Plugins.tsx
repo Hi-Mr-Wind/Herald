@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
-import type { MarketPluginInfo, MarketSource, PluginInfo } from '../api/types';
+import type { MarketBatchResult, MarketPluginInfo, MarketSource, PluginInfo } from '../api/types';
 import { errOf, fmtTime, pretty } from '../lib/util';
 import Markdown from '../components/Markdown';
 import '../components/market.css';
@@ -42,8 +42,10 @@ export default function Plugins() {
   const [resolveErr, setResolveErr] = useState('');
   const [preview, setPreview] = useState<MarketSource | null>(null);
   const [adding, setAdding] = useState(false);
-  // 互斥的操作标记：null=空闲；'refresh:{id}' / 'install:{id}:{plugin}' / 'del:{id}'
+  // 互斥的操作标记：null=空闲；'refresh:{id}' / 'install:{id}:{plugin}' / 'batch:{id}' / 'del:{id}'
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  // 每个源的批量勾选（插件 id 列表）；key = source.id
+  const [picked, setPicked] = useState<Record<string, string[]>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -197,6 +199,58 @@ export default function Plugins() {
       await loadSources(true);
     } catch (e) {
       setMsg({ kind: 'bad', text: '安装失败：' + errOf(e) });
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  /** 某源已勾选的插件 id。 */
+  function pickedOf(srcId: string): string[] {
+    return picked[srcId] ?? [];
+  }
+
+  /** 勾选/取消单个插件。 */
+  function togglePick(srcId: string, pluginId: string) {
+    setPicked((prev) => {
+      const cur = prev[srcId] ?? [];
+      const next = cur.includes(pluginId) ? cur.filter((x) => x !== pluginId) : [...cur, pluginId];
+      return { ...prev, [srcId]: next };
+    });
+  }
+
+  /** 全选/取消全选某源插件；传 ids 可只选指定子集。 */
+  function togglePickAll(srcId: string, ids: string[]) {
+    setPicked((prev) => {
+      const cur = prev[srcId] ?? [];
+      const all = ids.length > 0 && ids.every((id) => cur.includes(id));
+      return { ...prev, [srcId]: all ? [] : ids };
+    });
+  }
+
+  /** 批量安装/更新该源勾选的插件（后端一次下载归档、逐个安装，逐条返回结果）。 */
+  async function installBatch(src: MarketSource) {
+    const ids = pickedOf(src.id);
+    if (ids.length === 0) return;
+    setBusyKey('batch:' + src.id);
+    try {
+      const r = await api.post<{ results: MarketBatchResult[] }>(
+        '/v1/admin/market/sources/' + encodeURIComponent(src.id) + '/install_batch',
+        { plugin_ids: ids }
+      );
+      const results = r.results ?? [];
+      const failed = results.filter((x) => x.error);
+      if (failed.length === 0) {
+        setMsg({ kind: 'ok', text: `已安装/更新 ${results.length} 个插件` });
+      } else {
+        setMsg({
+          kind: 'bad',
+          text: `批量完成：成功 ${results.length - failed.length} 个，失败 ${failed.length} 个（${failed[0].id}: ${failed[0].error}）`
+        });
+      }
+      setPicked((prev) => ({ ...prev, [src.id]: [] }));
+      await loadSources(true);
+    } catch (e) {
+      setMsg({ kind: 'bad', text: '批量安装失败：' + errOf(e) });
     } finally {
       setBusyKey(null);
     }
@@ -363,10 +417,46 @@ export default function Plugins() {
               {(s.plugins ?? []).length === 0 ? (
                 <div className="mk-empty-src">该源未识别到插件，可点「刷新」重新识别。</div>
               ) : (
-                <table>
-                  <thead>
-                    <tr>
-                      <th>名称</th>
+                <>
+                  <div className="toolbar" style={{ marginBottom: 8 }}>
+                    <button
+                      className="mini primary"
+                      disabled={busyKey != null || pickedOf(s.id).length === 0}
+                      onClick={() => void installBatch(s)}
+                    >
+                      {busyKey === 'batch:' + s.id ? '批量处理中…' : `批量安装/更新（${pickedOf(s.id).length}）`}
+                    </button>
+                    <button
+                      className="mini"
+                      disabled={busyKey != null}
+                      onClick={() =>
+                        togglePickAll(
+                          s.id,
+                          (s.plugins ?? []).filter((p) => pluginAction(p).action !== 'none').map((p) => p.id)
+                        )
+                      }
+                    >
+                      选中可安装/更新项
+                    </button>
+                    <div className="spacer" />
+                    <span className="muted">勾选多个插件可一次下载安装或升级</span>
+                  </div>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th style={{ width: 34 }}>
+                          <input
+                            type="checkbox"
+                            aria-label="全选该源插件"
+                            disabled={busyKey != null}
+                            checked={
+                              (s.plugins ?? []).length > 0 &&
+                              pickedOf(s.id).length === (s.plugins ?? []).length
+                            }
+                            onChange={() => togglePickAll(s.id, (s.plugins ?? []).map((p) => p.id))}
+                          />
+                        </th>
+                        <th>名称</th>
                       <th>版本</th>
                       <th>已装版本</th>
                       <th>状态</th>
@@ -380,6 +470,15 @@ export default function Plugins() {
                       const refreshing = busyKey === 'refresh:' + s.id;
                       return (
                         <tr key={p.id}>
+                          <td>
+                            <input
+                              type="checkbox"
+                              aria-label={'选择 ' + (p.name || p.id)}
+                              disabled={busyKey != null}
+                              checked={pickedOf(s.id).includes(p.id)}
+                              onChange={() => togglePick(s.id, p.id)}
+                            />
+                          </td>
                           <td>
                             <div style={{ fontWeight: 600 }}>{p.name || p.id}</div>
                             {p.description ? (
@@ -428,6 +527,7 @@ export default function Plugins() {
                     })}
                   </tbody>
                 </table>
+                </>
               )}
             </div>
           ))

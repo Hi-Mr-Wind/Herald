@@ -55,6 +55,14 @@ type InstallResult struct {
 	Updated bool `json:"updated"`
 }
 
+// BatchInstallResult 是批量安装中单个插件的结果；单条失败不影响其它插件。
+type BatchInstallResult struct {
+	ID      string `json:"id"`
+	Version string `json:"version,omitempty"`
+	Updated bool   `json:"updated,omitempty"`
+	Error   string `json:"error,omitempty"`
+}
+
 // 错误哨兵。
 var (
 	// ErrNoPlugin 表示仓库归档与根探测都未发现 plugin.yaml。
