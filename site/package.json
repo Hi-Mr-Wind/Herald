@@ -1,0 +1,16 @@
+{
+  "name": "herald-docs",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Herald official documentation site (VitePress)",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "mermaid": "^11.4.1",
+    "vitepress": "^1.6.3"
+  }
+}

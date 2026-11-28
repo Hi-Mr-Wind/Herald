@@ -1,0 +1,44 @@
+/* 通用分页条（components/Pager.tsx）：消息历史 / 死信 / 审计 / 运行列表共用。 */
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.pager-count { color: var(--dim); font-size: 12px; }
+.pager-count b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.pager-limit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--dim);
+  font-size: 12px;
+}
+.pager-limit select { width: auto; min-width: 64px; padding: 3px 6px; font-size: 12px; }
+.pager-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.pager-btns button {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  min-width: 30px;
+}
+.pager-btns button.active {
+  border-color: var(--acc);
+  color: var(--acc);
+  background: var(--acc-soft);
+}
+.pager-gap { color: var(--dim); padding: 0 2px; }
+.pager-cur {
+  color: var(--acc);
+  font-size: 12px;
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+}

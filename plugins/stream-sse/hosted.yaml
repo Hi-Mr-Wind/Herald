@@ -1,0 +1,9 @@
+# hosted 插件描述（hosted-and-mqtt.md §2.2：内核管传输，插件管内容）。
+# transport 决定客户端订阅端点：sse = GET /sse/{channel_id}（EventSource）。
+# envelope.template 为信封模板（Go template，上下文 .msg/.config，
+# 函数 json/default/lower/upper/trim）；渠道配置 envelope_template 可覆盖。
+hosted:
+  transport: sse
+envelope:
+  template: |
+    {"id":"{{ .msg.id }}","title":{{ json (default .msg.payload.title "通知") }},"content":{{ json (default .msg.payload.content "") }},"format":"{{ .msg.format }}","attachments":{{ json .msg.attachments }},"sent_at":"{{ .msg.created_at }}"}

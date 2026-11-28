@@ -1,0 +1,36 @@
+{
+  "title": "Webhook 渠道配置",
+  "description": "通用 HTTP Webhook 的渠道配置：指定端点、HTTP 方法、鉴权与附加请求头。",
+  "type": "object",
+  "required": ["endpoint"],
+  "properties": {
+    "endpoint": {
+      "type": "string",
+      "title": "推送地址",
+      "description": "接收消息的 HTTP(S) 端点，例如 https://example.com/hook。"
+    },
+    "method": {
+      "type": "string",
+      "title": "HTTP 方法",
+      "description": "默认 POST，可选 GET/POST/PUT/PATCH/DELETE。",
+      "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"],
+      "default": "POST"
+    },
+    "auth": {
+      "type": "string",
+      "title": "鉴权头值",
+      "description": "写入 Authorization 请求头的值（如 Bearer xxx）；留空则不发送该头。",
+      "x-secret": true
+    },
+    "headers": {
+      "type": "object",
+      "title": "附加请求头",
+      "description": "附加的 HTTP 请求头（键值均为字符串）；与内置头同名时以内置为准。"
+    },
+    "timeout_ms": {
+      "type": "number",
+      "title": "超时（毫秒）",
+      "description": "单次请求超时，可小于插件上限 10000 毫秒；留空按插件上限执行。"
+    }
+  }
+}

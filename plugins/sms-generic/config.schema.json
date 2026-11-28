@@ -1,0 +1,29 @@
+{
+  "title": "通用短信网关渠道配置",
+  "description": "通用签名 HTTP 短信网关示例的渠道配置：接口地址、应用凭证与签名名称。",
+  "type": "object",
+  "required": ["endpoint", "app_key", "app_secret"],
+  "properties": {
+    "endpoint": {
+      "type": "string",
+      "title": "短信接口地址",
+      "description": "短信网关的 HTTP(S) 接口地址。"
+    },
+    "app_key": {
+      "type": "string",
+      "title": "应用 Key",
+      "description": "网关分配的应用标识（app_key），参与签名。"
+    },
+    "app_secret": {
+      "type": "string",
+      "title": "应用密钥",
+      "description": "网关分配的应用密钥，用于 HMAC-SHA256 签名。",
+      "x-secret": true
+    },
+    "sign_name": {
+      "type": "string",
+      "title": "签名名称",
+      "description": "短信签名/通道名称（可选）。示例参数表预留未用，按你的网关需要加入请求参数或签名串。"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "title": "WebSocket 订阅流渠道配置",
+  "description": "客户程序订阅 GET /ws/{channel_id} 收实时通知。仅在线投递、无离线重试；重要通知建议 hosted + outbound 兜底。",
+  "type": "object",
+  "properties": {
+    "token": {
+      "type": "string",
+      "title": "连接令牌",
+      "description": "渠道级 token（x-secret）：客户端连接用 ?token= 或 Authorization: Bearer 头。留空 = 不启用鉴权（公开渠道，慎用）。",
+      "x-secret": true
+    },
+    "require_online": {
+      "type": "boolean",
+      "title": "要求在线",
+      "description": "true 时在线会话数为 0 = 投递失败（不可重试，进死信）；缺省 false（无人在线也视为成功）。",
+      "default": false
+    },
+    "envelope_template": {
+      "type": "string",
+      "title": "信封模板",
+      "description": "可选：覆盖插件内置信封模板（Go template，上下文 .msg/.config，函数 json/default/lower/upper/trim）。缺省用插件模板。",
+      "x-widget": "textarea"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+id: email
+name: 邮件
+version: 1.1.0
+author: Herald
+description: SMTP 邮件推送：通过 SMTP 服务器向接收方邮箱发送通知邮件，支持 HTML 富文本与附件链接。
+runtime: script-js
+entry: send.js
+config_schema: config.schema.json
+mode: outbound
+capabilities: [text, markdown, attachment]
+permissions:
+  smtp: true
+  render: true
+  http: false
+  crypto: []
+  hosts: []
+limits:
+  timeout_ms: 15000
+  max_steps: 0
+  max_depth: 0

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 180" width="720" height="180">
+  <title>Herald（号角）深底版</title>
+  <defs>
+    <linearGradient id="herald-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F46E5"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 16) scale(0.2890625)">
+    <rect width="512" height="512" rx="112" fill="url(#herald-bg)"/>
+    <g transform="rotate(-8 256 256)">
+      <g fill="#FFFFFF">
+        <rect x="46" y="238" width="30" height="36" rx="13"/>
+        <rect x="64" y="240" width="140" height="32" rx="16"/>
+        <path d="M202 240 L300 186 L300 326 L202 272 Z"/>
+      </g>
+      <g fill="none" stroke-linecap="round">
+        <path d="M354 211 A 70 70 0 0 1 354 301" stroke="#FFFFFF" stroke-width="24"/>
+        <path d="M390 180 A 118 118 0 0 1 390 332" stroke="#FBBF24" stroke-width="19"/>
+        <path d="M426 151 A 164 164 0 0 1 426 361" stroke="#FFFFFF" stroke-width="14"/>
+      </g>
+    </g>
+  </g>
+  <text x="180" y="98" font-family="Inter, 'Segoe UI', system-ui, -apple-system, 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="66" font-weight="700" fill="#F8FAFC" letter-spacing="-1">Herald</text>
+  <text x="408" y="98" font-family="Inter, 'Segoe UI', system-ui, -apple-system, 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="30" font-weight="600" fill="#A5B4FC">号角</text>
+  <text x="183" y="138" font-family="Inter, 'Segoe UI', system-ui, -apple-system, 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="21" fill="#94A3B8" letter-spacing="2.5">一呼百应的聚合通知平台</text>
+</svg>

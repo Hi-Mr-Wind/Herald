@@ -1,0 +1,19 @@
+# Webhook 声明式驱动（docs/specs/plugin-spec.md §7）：
+# 请求 = 渲染 method/url/headers/body 后发起一次 HTTP 调用；
+# 响应按 expr 表达式判定成功与可重试性。
+request:
+  method: '{{ default .config.method "POST" }}'
+  url: "{{ .config.endpoint }}"
+  headers:
+    Content-Type: application/json
+    # 可选鉴权头：config.auth 为空时该头不发送（执行器跳过空值头）。
+    # 其余自定义请求头走 config.headers（字符串键值），与此处渲染结果合并，
+    # 同名时以此处为准。
+    Authorization: '{{ default .config.auth "" }}'
+  body_template: |
+    {"id": {{ json .msg.id }}, "target": {{ json .msg.target }}, "payload": {{ json .msg.payload }}, "variables": {{ json .msg.variables }}}
+response:
+  success_when: "status >= 200 && status < 300"
+  retryable_when: "status >= 500 || status == 429"
+  # 若对端响应里返回业务 ID（如 {"id":"req_x"}），可启用下行：
+  # external_id: "{{ .response.json.id }}"

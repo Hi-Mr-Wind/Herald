@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "required": ["webhook"],
+  "properties": {
+    "webhook": {
+      "type": "string",
+      "title": "机器人 Webhook 地址",
+      "description": "钉钉群设置 → 自定义机器人 → 复制 Webhook 地址（含 access_token）"
+    },
+    "secret": {
+      "type": "string",
+      "title": "加签密钥",
+      "x-secret": true,
+      "description": "机器人安全设置勾选「加签」时填写（SEC 开头）；关键词/IP 白名单模式留空"
+    }
+  }
+}

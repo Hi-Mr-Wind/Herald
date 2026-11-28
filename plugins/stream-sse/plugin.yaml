@@ -1,0 +1,14 @@
+id: stream-sse
+name: SSE 订阅流
+version: 0.1.0
+author: Herald
+description: hosted 渠道：客户程序订阅 GET /sse/{channel_id}（EventSource）收实时通知（典型：产品站内信）。仅在线投递、无离线重试，重要通知建议 hosted + outbound 兜底。
+runtime: hosted
+entry: hosted.yaml
+config_schema: config.schema.json
+mode: hosted
+capabilities: [text, markdown, card]
+permissions:
+  http: false
+  crypto: []
+  hosts: []

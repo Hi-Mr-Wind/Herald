@@ -1,0 +1,750 @@
+/* 登录 / 改密 / API Key 管理样式（独立于 styles.css，前缀 auth-/akey-/pw-/login-/hero- 防冲突）。
+   变量取 styles.css 的设计变量，缺失时回退到同值常量。
+   login-split：登录页分栏布局（MinIO/Supabase 风格，左栏轮播宣传 + 右栏登录卡片）；
+   akey-cols/pw-*：账号页修改密码卡。 */
+
+.auth-shell {
+  --a-bg: var(--bg, #0f172a);
+  --a-card: var(--card, #1e293b);
+  --a-line: var(--line, #334155);
+  --a-fg: var(--fg, #e2e8f0);
+  --a-dim: var(--dim, #94a3b8);
+  --a-acc: var(--acc, #38bdf8);
+  --a-ok: var(--ok, #4ade80);
+  --a-bad: var(--bad, #f87171);
+  --a-warn: var(--warn, #fbbf24);
+  min-height: calc(100vh - 120px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+}
+
+/* —— 登录卡片 —— */
+.auth-card {
+  width: min(400px, 100%);
+  background: var(--a-card);
+  border: 1px solid var(--a-line);
+  border-radius: 14px;
+  padding: 30px 28px 26px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.auth-card .auth-brand {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  margin-bottom: 2px;
+}
+.auth-card .auth-brand span { color: var(--a-acc); }
+
+.auth-card .auth-sub {
+  color: var(--a-dim);
+  font-size: 12.5px;
+  margin: 0 0 18px;
+}
+
+.auth-card h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.auth-card .auth-hint {
+  color: var(--a-dim);
+  font-size: 11.5px;
+  line-height: 1.6;
+  margin: 12px 0 0;
+}
+
+/* 表单：输入框聚焦高亮 */
+.auth-card form { margin-top: 14px; }
+
+.auth-card label {
+  display: block;
+  margin: 12px 0 4px;
+  color: var(--a-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auth-card input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--a-bg);
+  color: var(--a-fg);
+  border: 1px solid var(--a-line);
+  border-radius: 8px;
+  padding: 9px 11px;
+  font: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-card input:focus {
+  outline: none;
+  border-color: var(--a-acc);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+
+.auth-btn {
+  width: 100%;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--a-acc);
+  background: var(--a-acc);
+  color: #082f49;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+.auth-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.auth-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.auth-err {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.12);
+  color: #fecaca;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.auth-ok-note {
+  margin-top: 12px;
+  color: var(--a-ok);
+  font-size: 12.5px;
+}
+
+/* —— 整页标题（Account 默认导出用） —— */
+.akey-page-head { margin-bottom: 14px; }
+.akey-page-head h1 { margin: 0; font-size: 18px; }
+.akey-page-head small {
+  color: var(--a-dim, #94a3b8);
+  font-size: 12px;
+  margin-left: 10px;
+  font-weight: normal;
+}
+
+/* —— API Key 管理面板 —— */
+.akey-panel {
+  --a-card: var(--card, #1e293b);
+  --a-line: var(--line, #334155);
+  --a-fg: var(--fg, #e2e8f0);
+  --a-dim: var(--dim, #94a3b8);
+  --a-acc: var(--acc, #38bdf8);
+  --a-ok: var(--ok, #4ade80);
+  --a-bad: var(--bad, #f87171);
+  background: var(--a-card);
+  border: 1px solid var(--a-line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+.akey-panel h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.akey-desc {
+  color: var(--a-dim);
+  font-size: 12.5px;
+  line-height: 1.7;
+  margin: 0 0 12px;
+}
+
+.akey-desc code {
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid var(--a-line);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-family: Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--a-fg);
+}
+
+.akey-curl {
+  margin: 8px 0 14px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--a-line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--a-fg);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* 新建表单：一行（输入 + 按钮） */
+.akey-create {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  margin: 4px 0 14px;
+}
+.akey-create .akey-name-field { flex: 1; }
+.akey-create label {
+  display: block;
+  margin: 0 0 4px;
+  color: var(--a-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+.akey-create input {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(15, 23, 42, 0.7);
+  color: var(--a-fg);
+  border: 1px solid var(--a-line);
+  border-radius: 8px;
+  padding: 8px 11px;
+  font: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.akey-create input:focus {
+  outline: none;
+  border-color: var(--a-acc);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+.akey-create button {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--a-acc);
+  background: var(--a-acc);
+  color: #082f49;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.akey-create button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* 明文 Key 一次性展示 */
+.akey-once {
+  margin: 6px 0 14px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.12);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.akey-once .akey-once-title {
+  color: var(--a-warn, #fbbf24);
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.akey-once .akey-once-title b { color: #fde68a; }
+.akey-once-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.akey-once-row code {
+  flex: 1;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid var(--a-line);
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-family: Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--a-fg);
+  word-break: break-all;
+}
+.akey-once-row button {
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--a-acc);
+  background: var(--a-acc);
+  color: #082f49;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.akey-once-row button.copied {
+  border-color: var(--a-ok);
+  background: rgba(74, 222, 128, 0.18);
+  color: var(--a-ok);
+}
+
+/* Key 列表表格 */
+.akey-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.akey-table th {
+  text-align: left;
+  color: var(--a-dim);
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--a-line);
+}
+.akey-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--a-line);
+  vertical-align: middle;
+  color: var(--a-fg);
+}
+.akey-table tbody tr:hover td { background: rgba(56, 189, 248, 0.06); }
+.akey-table .akey-prefix {
+  font-family: Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--a-dim);
+}
+.akey-table .akey-time { color: var(--a-dim); white-space: nowrap; font-size: 11.5px; }
+
+.akey-pill {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.akey-pill.ok { background: rgba(74, 222, 128, 0.14); color: var(--a-ok); }
+.akey-pill.bad { background: rgba(248, 113, 113, 0.14); color: var(--a-bad); }
+
+.akey-table .akey-actions { text-align: right; white-space: nowrap; }
+.akey-revoke {
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--a-line);
+  background: none;
+  color: var(--a-bad);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.akey-revoke:hover:not(:disabled) {
+  border-color: var(--a-bad);
+  background: rgba(248, 113, 113, 0.12);
+}
+.akey-revoke:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.akey-msg {
+  margin: 10px 0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+.akey-msg.ok {
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  background: rgba(74, 222, 128, 0.12);
+  color: #bbf7d0;
+}
+.akey-msg.bad {
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.12);
+  color: #fecaca;
+}
+
+.akey-empty {
+  text-align: center;
+  color: var(--a-dim);
+  padding: 26px 12px;
+  font-size: 12.5px;
+}
+
+.akey-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--a-dim);
+  padding: 18px 8px;
+}
+.akey-loading::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--a-line);
+  border-top-color: var(--a-acc);
+  animation: akey-spin 0.8s linear infinite;
+}
+@keyframes akey-spin { to { transform: rotate(360deg); } }
+
+/* ══════════ 登录页分栏布局（MinIO/Supabase 风格）：左栏轮播宣传 + 右栏登录卡片 ══════════ */
+.login-split {
+  --a-bg: var(--bg, #0b1220);
+  --a-card: var(--card, #121c31);
+  --a-line: var(--line, #22304f);
+  --a-fg: var(--fg, #e3eaf5);
+  --a-dim: var(--dim, #7e8ca4);
+  --a-acc: var(--acc, #4a90e8);
+  --a-ok: var(--ok, #4db883);
+  --a-bad: var(--bad, #e06c75);
+  --a-warn: var(--warn, #d4a24c);
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  background: var(--a-bg);
+}
+
+/* —— 左栏：写死的轮播宣传区（~55%） —— */
+.login-hero {
+  position: relative;
+  flex: 0 0 55%;
+  max-width: 55%;
+  overflow: hidden;
+  background: #0a1122;
+  color: #e8eefb;
+}
+
+/* 左上角 logo：方标 + herald */
+.hero-brand {
+  position: absolute;
+  top: 28px;
+  left: 40px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+.hero-logo-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #4a90e8, #2dd4bf);
+  color: #08203a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* 幻灯片层叠（绝对定位 + 透明度过渡） */
+.hero-stage {
+  position: absolute;
+  inset: 0;
+}
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 96px 7% 130px 10%;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.65s ease, visibility 0.65s;
+}
+.hero-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* 每张幻灯片配色（深蓝灰系，各不相同） */
+.hero-slide.hs-deliver {
+  --hero-accent: #5aa9ff;
+  --hero-accent-line: rgba(90, 169, 255, 0.45);
+  --hero-accent-soft: rgba(90, 169, 255, 0.13);
+  background:
+    radial-gradient(720px 520px at 82% 16%, rgba(90, 169, 255, 0.16), transparent 62%),
+    linear-gradient(150deg, #0c1a30 0%, #12294a 55%, #0b1b31 100%);
+}
+.hero-slide.hs-plugin {
+  --hero-accent: #2dd4bf;
+  --hero-accent-line: rgba(45, 212, 191, 0.45);
+  --hero-accent-soft: rgba(45, 212, 191, 0.12);
+  background:
+    radial-gradient(720px 520px at 80% 18%, rgba(45, 212, 191, 0.14), transparent 62%),
+    linear-gradient(150deg, #0b2027 0%, #103540 55%, #0a1f2c 100%);
+}
+.hero-slide.hs-flow {
+  --hero-accent: #8b93ff;
+  --hero-accent-line: rgba(139, 147, 255, 0.45);
+  --hero-accent-soft: rgba(139, 147, 255, 0.13);
+  background:
+    radial-gradient(720px 520px at 80% 18%, rgba(139, 147, 255, 0.16), transparent 62%),
+    linear-gradient(150deg, #131a38 0%, #232158 55%, #12172f 100%);
+}
+.hero-slide.hs-ai {
+  --hero-accent: #f2b04c;
+  --hero-accent-line: rgba(242, 176, 76, 0.45);
+  --hero-accent-soft: rgba(242, 176, 76, 0.12);
+  background:
+    radial-gradient(720px 520px at 80% 18%, rgba(242, 176, 76, 0.14), transparent 62%),
+    linear-gradient(150deg, #1d1a30 0%, #2c2247 55%, #171426 100%);
+}
+
+/* 右侧大幅插画（内联 SVG，纯装饰） */
+.hero-art {
+  position: absolute;
+  right: -2%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(48%, 480px);
+  color: var(--hero-accent);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.hero-art svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* 宣传语文字块 */
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 54%;
+}
+.hero-title {
+  margin: 0 0 14px;
+  font-size: clamp(30px, 3.3vw, 46px);
+  line-height: 1.18;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #f2f6ff;
+}
+.hero-sub {
+  margin: 0 0 22px;
+  font-size: clamp(14px, 1.2vw, 17px);
+  line-height: 1.85;
+  color: #b9c6dd;
+}
+.hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hero-tags li {
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--hero-accent-line);
+  background: var(--hero-accent-soft);
+  color: var(--hero-accent);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* 入场淡入动画（尊重 prefers-reduced-motion，见文末媒体查询） */
+@keyframes hero-copy-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hero-art-in {
+  from { opacity: 0; transform: translateY(-50%) scale(0.96); }
+  to { opacity: 0.9; transform: translateY(-50%) scale(1); }
+}
+.hero-slide.is-active .hero-copy {
+  animation: hero-copy-in 0.55s ease 0.08s both;
+}
+.hero-slide.is-active .hero-art {
+  animation: hero-art-in 0.8s ease 0.05s both;
+}
+
+/* 左右箭头 */
+.hero-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 236, 255, 0.28);
+  background: rgba(10, 20, 38, 0.45);
+  color: #dce7fb;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.hero-arrow svg { width: 22px; height: 22px; }
+.hero-arrow:hover {
+  background: rgba(58, 96, 160, 0.5);
+  border-color: rgba(226, 236, 255, 0.55);
+}
+.hero-arrow:focus-visible,
+.hero-dot:focus-visible {
+  outline: 2px solid #7fb4ff;
+  outline-offset: 2px;
+}
+.hero-prev { left: 22px; }
+.hero-next { right: 22px; }
+
+/* 底部圆点指示器 */
+.hero-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 38px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(226, 236, 255, 0.32);
+  cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+.hero-dot.is-active {
+  width: 26px;
+  background: #dce7fb;
+}
+.hero-dot:hover { background: rgba(226, 236, 255, 0.6); }
+
+/* —— 右栏：登录卡片（~45%，略浅纯色底） —— */
+.login-side {
+  position: relative;
+  flex: 1 1 45%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  background: #0d1626;
+}
+.login-side .auth-card {
+  width: min(400px, 100%);
+  background: var(--a-card);
+  border: 1px solid var(--a-line);
+  border-radius: 16px;
+  padding: 32px 30px 28px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+/* logo 区：产品名 herald + 一句 tagline */
+.login-side .auth-card .auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.auth-card .auth-brand span.auth-logo-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--a-acc);
+  color: #0b1220;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+/* 品牌 logo（横版锁定稿，深底用 logo-dark） */
+.auth-card .auth-brand .auth-logo-img {
+  height: 38px;
+  width: auto;
+  display: block;
+}
+.hero-brand .hero-logo-img {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+.login-side .auth-card .auth-tagline {
+  color: var(--a-dim);
+  font-size: 12.5px;
+  letter-spacing: 0.4px;
+  margin: 10px 0 20px;
+}
+
+/* 右栏底部一行提示 */
+.login-side-note {
+  width: min(400px, 100%);
+  margin: 14px 2px 0;
+  color: var(--a-dim);
+  font-size: 11.5px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+/* 右下角版权 / 版本小字 */
+.login-foot {
+  position: absolute;
+  right: 26px;
+  bottom: 16px;
+  z-index: 20;
+  color: #56678a;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  pointer-events: none;
+}
+
+/* 窄屏（<900px）：隐藏左栏，折叠为单栏居中卡片 */
+@media (max-width: 900px) {
+  .login-split { flex-direction: column; }
+  .login-hero { display: none; }
+  .login-side {
+    flex: 1 1 auto;
+    min-height: 100vh;
+    padding: 40px 18px 72px;
+  }
+}
+
+/* 无障碍：尊重减少动态效果偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide { transition: none; }
+  .hero-slide.is-active .hero-copy,
+  .hero-slide.is-active .hero-art { animation: none; }
+  .hero-dot { transition: none; }
+}
+
+/* ══════════ 账号页两栏：修改密码卡 + API Key 面板 ══════════ */
+.akey-cols {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1024px) {
+  .akey-cols { grid-template-columns: 1fr; }
+}
+
+/* 修改密码卡表单 */
+.pw-form label {
+  display: block;
+  margin: 10px 0 4px;
+  color: var(--a-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pw-form input {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(15, 23, 42, 0.7);
+  color: var(--a-fg);
+  border: 1px solid var(--a-line);
+  border-radius: 8px;
+  padding: 8px 11px;
+  font: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pw-form input:focus {
+  outline: none;
+  border-color: var(--a-acc);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+.pw-form .auth-btn { margin-top: 16px; }

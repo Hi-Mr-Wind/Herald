@@ -1,0 +1,13 @@
+{
+  "title": "企业微信群机器人渠道配置",
+  "description": "企业微信群机器人的渠道配置：Webhook 地址必填。",
+  "type": "object",
+  "required": ["webhook"],
+  "properties": {
+    "webhook": {
+      "type": "string",
+      "title": "机器人 Webhook 地址",
+      "description": "企业微信群机器人的 Webhook 地址（含 key），如 https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx。"
+    }
+  }
+}

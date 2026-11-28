@@ -1,0 +1,18 @@
+id: wecom-robot
+name: 企业微信群机器人
+version: 1.1.0
+author: Herald
+description: 企业微信群机器人推送：向企业微信群机器人 Webhook 发送文本/Markdown 消息，支持卡片与附件降级渲染。
+runtime: script-js
+entry: send.js
+config_schema: config.schema.json
+mode: outbound
+capabilities: [text, markdown]
+permissions:
+  http: true
+  crypto: []
+  hosts: []
+limits:
+  timeout_ms: 5000
+  max_steps: 0
+  max_depth: 0

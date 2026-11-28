@@ -1,0 +1,41 @@
+{
+  "title": "邮件渠道配置",
+  "description": "SMTP 邮件推送的渠道配置：服务器、端口、认证与发件人。",
+  "type": "object",
+  "required": ["host", "port", "from"],
+  "properties": {
+    "host": {
+      "type": "string",
+      "title": "SMTP 服务器",
+      "description": "SMTP 服务器地址，如 smtp.example.com。"
+    },
+    "port": {
+      "type": "number",
+      "title": "端口",
+      "description": "SMTP 端口，如 25/465/587。"
+    },
+    "username": {
+      "type": "string",
+      "title": "用户名",
+      "description": "SMTP 认证用户名（PLAIN），留空表示不认证。"
+    },
+    "password": {
+      "type": "string",
+      "title": "密码",
+      "description": "SMTP 认证密码。",
+      "x-secret": true
+    },
+    "from": {
+      "type": "string",
+      "title": "发件人",
+      "description": "邮件 From 地址，如 bot@example.com。"
+    },
+    "tls": {
+      "type": "string",
+      "title": "TLS 模式",
+      "description": "传输加密方式：none 明文 / starttls 升级加密 / tls 隐式 TLS。默认 starttls。",
+      "enum": ["none", "starttls", "tls"],
+      "default": "starttls"
+    }
+  }
+}

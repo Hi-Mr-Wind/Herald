@@ -1,0 +1,1013 @@
+/* 工作流编辑器 —— 画布/面板补充样式（只作用于 .flow-* 等编辑器类，不动 styles.css）。
+   配色令牌取自 styles.css：--bg/--card/--line/--acc/--ok/--bad/--warn/--dim。
+   工程感视觉：细边框、单色强调（--acc 仅焦点/选中态）、等宽字体用于 id/表达式/输出、
+   层级靠字重与明度；连线仅保留语义色（error 红 / body 蓝 / done 绿）。 */
+
+/* React Flow 暗色适配 */
+.flow-canvas {
+  position: relative; /* 空画布引导卡定位基准 */
+}
+.flow-canvas .react-flow__background {
+  background: #111c33;
+}
+.flow-canvas .react-flow__controls button {
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  color: var(--fg);
+  fill: var(--fg);
+}
+.flow-canvas .react-flow__controls button:hover {
+  background: var(--bg);
+}
+.flow-canvas .react-flow__minimap {
+  background: var(--card);
+}
+.flow-canvas .react-flow__edge-path {
+  stroke-width: 1.8;
+}
+.flow-canvas .react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--acc);
+  stroke-width: 2.4;
+}
+.flow-canvas .react-flow__edge-text {
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 10px;
+}
+.flow-canvas .react-flow__edge-textbg {
+  fill: var(--card);
+}
+.flow-canvas .react-flow__edge-text {
+  fill: var(--fg);
+}
+.flow-canvas .react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background: var(--dim);
+  border: 2px solid var(--bg);
+}
+.flow-canvas .react-flow__handle:hover {
+  background: var(--acc);
+}
+.flow-canvas .react-flow__connection-line {
+  stroke: var(--acc);
+  stroke-width: 2;
+}
+
+/* —— 自定义节点卡（自解释：图标 + 中文名 + 一句话）—— */
+.flow-canvas .flow-node {
+  min-width: 168px;
+  max-width: 250px;
+  border-width: 1px;
+  border-radius: 8px;
+}
+.flow-canvas .flow-node.trigger {
+  border-style: dashed;
+  border-color: var(--dim);
+}
+.flow-canvas .flow-node.selected-node {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 2px var(--acc-soft);
+}
+.flow-node .nt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.flow-node .nt-ico {
+  display: inline-flex;
+  align-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--dim);
+}
+.flow-node .nt-zh {
+  font-weight: 700;
+  font-size: 13px;
+}
+.flow-node .ns.nt-brief {
+  color: var(--dim);
+  font-weight: 400;
+}
+.flow-node .ns.nt-sum {
+  font-family: Consolas, 'SF Mono', monospace;
+}
+.flow-node .ns.send-hint {
+  color: var(--ok);
+}
+.flow-node .ns.badge {
+  color: var(--bad);
+}
+.flow-node .ns.st-label {
+  color: var(--dim);
+}
+
+/* —— 调色板（分组 + 紧凑行式按钮：图标 + 名称 + 类型）—— */
+.pal-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pal-group-title {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  border-bottom: 1px solid var(--line, #24324d);
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+.pal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.card .pal-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  border-radius: 7px;
+  padding: 6px 9px;
+  line-height: 1.2;
+  min-width: 0;
+}
+.pal-item .pal-ico {
+  display: inline-flex;
+  align-items: center;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--dim);
+}
+.pal-item .pal-name {
+  font-weight: 600;
+  color: var(--fg);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.pal-item .pal-type {
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 9.5px;
+  color: var(--dim);
+  margin-left: auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 72px;
+}
+
+/* —— 右侧面板 —— */
+.flow-side .card {
+  margin-bottom: 0;
+}
+.flow-side h3 {
+  font-size: 13px;
+  color: var(--dim);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.flow-form label {
+  margin-top: 8px;
+}
+.flow-form .hint {
+  font-size: 11px;
+  color: var(--dim);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.flow-form .hint.err {
+  color: var(--bad);
+}
+.flow-form .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.flow-form .check input {
+  width: auto;
+}
+.flow-form .check label {
+  margin: 0;
+  color: var(--fg);
+}
+.flow-form .derived {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 11.5px;
+  color: var(--fg);
+  word-break: break-all;
+}
+
+/* —— 参数字段（中文标签 + DSL 字段名 + 灰色说明 + 示例）—— */
+.flow-form .ff {
+  margin-top: 12px;
+}
+.flow-form .ff > label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 2px;
+}
+.ff-label {
+  color: var(--fg);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.ff-dsl {
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 10px;
+  color: var(--dim);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.ff-req {
+  font-size: 10px;
+  color: var(--bad);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  border-radius: 5px;
+  padding: 0 5px;
+}
+.ff-opt {
+  font-size: 10px;
+  color: var(--dim);
+}
+.ff-desc {
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.55;
+  margin-bottom: 5px;
+}
+.ff-varhelp {
+  font-size: 10.5px;
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-top: 5px;
+  line-height: 1.55;
+}
+
+/* script.source：大号等宽代码输入框 */
+.flow-form textarea.script-src {
+  min-height: 150px;
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* 类型行（图标 + 中文名 + 一句话） */
+.ff-desc.guide-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ff-desc .guide-ico {
+  display: inline-flex;
+  align-items: center;
+  color: var(--dim);
+}
+
+/* 输出文本块（id/表达式/输出统一等宽） */
+.flow-form .out,
+.run-results .out {
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 10.5px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 160px;
+  overflow: auto;
+}
+
+/* —— 边标签对话框选项（每项带一句话说明）—— */
+.edge-label-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.edge-label-opts button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.edge-label-opts button .opt-key {
+  font-family: Consolas, monospace;
+  font-weight: 700;
+  font-size: 12px;
+}
+.edge-label-opts button .opt-desc {
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+.edge-label-opts button.active {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+.edge-label-opts button.active .opt-key {
+  color: var(--acc);
+}
+.edge-label-opts button.err-opt .opt-key {
+  color: var(--bad);
+}
+
+/* —— 使用指引帮助抽屉（右侧）—— */
+.help-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 60;
+}
+.help-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(460px, 94vw);
+  background: var(--card);
+  border-left: 1px solid var(--line);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.45);
+  overflow-y: auto;
+  padding: 18px 22px 32px;
+}
+.help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.help-head h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.help-head button {
+  padding: 4px 10px;
+}
+.help-sec {
+  margin-top: 18px;
+}
+.help-sec h3 {
+  font-size: 13px;
+  color: var(--acc);
+  margin: 0 0 8px;
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+.help-steps {
+  margin: 0;
+  padding-left: 20px;
+}
+.help-steps li {
+  margin: 6px 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--fg);
+}
+
+/* 节点图鉴（可展开列表） */
+.help-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.help-guide-item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.help-guide-item.open {
+  border-color: var(--acc);
+}
+.help-guide-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  padding: 8px 12px;
+  text-align: left;
+}
+.help-guide-head:hover {
+  background: var(--acc-soft);
+}
+.hg-ico {
+  display: inline-flex;
+  align-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--dim);
+}
+.hg-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.hg-name b {
+  font-size: 12.5px;
+}
+.hg-name code {
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 10px;
+  color: var(--dim);
+}
+.hg-brief {
+  flex: 1 1 auto;
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hg-caret {
+  color: var(--dim);
+  flex: 0 0 auto;
+}
+.hg-body {
+  padding: 4px 12px 12px 35px;
+  border-top: 1px dashed var(--line);
+}
+.hg-body p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.75;
+}
+.hg-body .hg-use {
+  color: var(--dim);
+}
+
+/* 连线含义速查 */
+.help-edges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.help-edges li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  font-size: 12.5px;
+}
+.edge-swatch {
+  flex: 0 0 36px;
+  height: 0;
+  border-top: 2.5px solid var(--dim);
+  border-radius: 2px;
+}
+.edge-swatch.error {
+  border-top-color: var(--bad);
+  border-top-style: dashed;
+}
+.edge-swatch.body {
+  border-top-color: var(--acc);
+  border-top-style: dashed;
+}
+.edge-swatch.done {
+  border-top-color: var(--ok);
+}
+.edge-swatch.tf {
+  border-top-color: var(--warn);
+}
+.edge-swatch.plain {
+  border-top-color: var(--dim);
+}
+
+/* —— 空画布引导卡（画布中央，轻量：一行步骤 + 两个按钮，可关闭）—— */
+.empty-guide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+}
+.empty-guide-card {
+  position: relative;
+  pointer-events: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 18px 16px;
+  max-width: min(380px, 82%);
+  text-align: center;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+}
+.eg-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  border: none;
+  background: none;
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1;
+  padding: 4px 8px;
+}
+.eg-close:hover {
+  color: var(--fg);
+}
+.eg-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.eg-steps {
+  font-size: 12px;
+  color: var(--dim);
+  line-height: 1.7;
+  margin-bottom: 10px;
+}
+.eg-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.eg-actions button {
+  padding: 5px 12px;
+}
+
+/* 无 workflow 路由的模式面板（策略模式 / 引擎模式）：比通用引导卡稍宽，正文左对齐 */
+.empty-guide-card.strategy-panel {
+  max-width: min(470px, 88%);
+  text-align: left;
+}
+.strategy-panel .eg-title {
+  text-align: center;
+}
+.strategy-panel .eg-steps b {
+  color: var(--fg);
+}
+.strategy-panel .eg-actions {
+  margin-top: 4px;
+}
+
+/* 引导关闭后画布右下角的「?」浮动按钮（可重新打开引导） */
+.empty-guide-fab {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 6;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  padding: 0;
+}
+.empty-guide-fab:hover {
+  color: var(--acc);
+  border-color: var(--acc);
+}
+
+/* —— 顶栏状态提示 —— */
+.flow-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.flow-status .msg-text {
+  font-size: 12px;
+  color: var(--dim);
+  max-width: 520px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.flow-status .msg-text.ok {
+  color: var(--ok);
+}
+.flow-status .msg-text.bad {
+  color: var(--bad);
+}
+.toolbar select {
+  width: auto;
+  min-width: 180px;
+}
+.toolbar .toolbar-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* —— 可关闭的一次性提示条（× 后 localStorage 不再显示）—— */
+.tip-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 8px 6px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.tip-strip .tip-text {
+  flex: 1 1 auto;
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.6;
+}
+.tip-strip .tip-x {
+  flex: 0 0 auto;
+  border: none;
+  background: none;
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 6px;
+}
+.tip-strip .tip-x:hover {
+  color: var(--fg);
+}
+
+/* —— 节点「输入 → 输出」卡片（参数面板 / 帮助图鉴共用）—— */
+.io-card {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 8px 12px;
+}
+.io-card .io-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fg);
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+}
+.io-card .io-type {
+  margin-left: 8px;
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 10px;
+  color: var(--dim);
+  font-weight: 400;
+}
+.io-card .io-row {
+  display: flex;
+  gap: 8px;
+  margin: 3px 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.io-card .io-k {
+  flex: 0 0 52px;
+  color: var(--dim);
+}
+.io-card .io-v {
+  flex: 1 1 auto;
+  color: var(--fg);
+}
+.io-card .io-json {
+  margin: 4px 0 4px 60px;
+  padding: 4px 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 10.5px;
+  color: var(--fg);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.io-card.compact {
+  margin-top: 8px;
+  background: var(--card);
+}
+
+/* —— 表达式「可用变量」可折叠小字（默认展开，不占大空间）—— */
+.flow-form .expr-help {
+  margin-top: 5px;
+}
+.flow-form .expr-help summary {
+  cursor: pointer;
+  font-size: 10px;
+  color: var(--dim);
+  list-style: none;
+  user-select: none;
+}
+.flow-form .expr-help summary::-webkit-details-marker {
+  display: none;
+}
+.flow-form .expr-help summary::before {
+  content: '▸ ';
+}
+.flow-form .expr-help[open] summary::before {
+  content: '▾ ';
+}
+.flow-form .expr-help .eh-body {
+  font-size: 10.5px;
+  color: var(--dim);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-top: 3px;
+  line-height: 1.55;
+}
+
+/* —— 可引用的上游输出提示（expr/over/template 字段下方动态列出）—— */
+.upstream {
+  margin-top: 6px;
+  border-left: 2px solid var(--acc-soft);
+  padding-left: 8px;
+}
+.upstream .up-title {
+  font-size: 10px;
+  color: var(--dim);
+  margin-bottom: 2px;
+}
+.upstream .up-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.upstream .up-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 2px 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.upstream .up-path {
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 10.5px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 5px;
+  word-break: break-all;
+}
+.upstream .up-arrow {
+  color: var(--dim);
+}
+.upstream .up-label {
+  color: var(--fg);
+}
+.upstream .up-note {
+  color: var(--dim);
+  font-size: 10px;
+}
+
+/* —— 数据探针（示例数据 / curl / 取样）—— */
+.data-probe .curl-pre {
+  margin: 6px 0 4px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--fg);
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 130px;
+  overflow-y: auto;
+}
+.data-probe .dp-actions {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0 2px;
+}
+.data-probe textarea {
+  font-family: Consolas, monospace;
+  font-size: 11px;
+}
+
+/* —— 干跑/运行结果表（下方全宽）—— */
+.run-results {
+  margin-top: 12px;
+}
+.run-results table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.run-results th {
+  text-align: left;
+  font-size: 11px;
+  color: var(--dim);
+  font-weight: 600;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.run-results td {
+  padding: 7px 8px;
+  border-bottom: 1px dashed var(--line);
+  vertical-align: top;
+  font-size: 12px;
+}
+.run-results tr.clickable {
+  cursor: pointer;
+}
+.run-results tr.clickable:hover td {
+  background: var(--acc-soft);
+}
+.run-results tr.picked td {
+  background: var(--acc-soft);
+  border-bottom-color: var(--acc);
+}
+.run-results .rr-name {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.run-results .rr-ico {
+  display: inline-flex;
+  align-items: center;
+  color: var(--dim);
+}
+.run-results .rr-meta {
+  font-size: 10px;
+  color: var(--dim);
+}
+.run-results .rr-status {
+  display: inline-block;
+  font-size: 11px;
+}
+.run-results .rr-out {
+  max-width: 420px;
+  max-height: 130px;
+  overflow: auto;
+  font-size: 10.5px;
+}
+.run-results .rr-send {
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 10.5px;
+  color: var(--fg);
+}
+.run-results .rr-none {
+  color: var(--dim);
+}
+
+/* —— 帮助抽屉分区折叠头 —— */
+.help-sec .sec-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 4px 0;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.help-sec .sec-head:hover {
+  color: var(--fg);
+}
+.help-sec .sec-caret {
+  color: var(--dim);
+  font-size: 11px;
+}
+.help-sec .help-steps,
+.help-sec .help-guide-list,
+.help-sec .help-edges {
+  margin-top: 6px;
+}
+
+/* —— 工作流预设库（8 卡网格 + 替换/保留确认）—— */
+.preset-dialog {
+  width: min(880px, 94vw);
+}
+.preset-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.preset-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.preset-head-ico {
+  color: var(--dim);
+}
+.preset-close {
+  border: none;
+  background: none;
+  color: var(--dim);
+  padding: 4px 8px;
+  line-height: 1;
+}
+.preset-close:hover {
+  color: var(--fg);
+}
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.preset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: var(--bg);
+}
+.preset-card:hover {
+  border-color: rgba(148, 163, 184, 0.45);
+}
+.preset-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.preset-summary {
+  font-size: 11.5px;
+  color: var(--dim);
+  line-height: 1.6;
+}
+.preset-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.preset-tag {
+  font-size: 10px;
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 6px;
+  line-height: 16px;
+}
+.preset-flow {
+  font-family: Consolas, 'SF Mono', monospace;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  word-break: break-all;
+}
+.preset-note {
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--warn);
+}
+.preset-actions {
+  margin-top: auto;
+  padding-top: 4px;
+}
+.preset-actions button {
+  padding: 4px 14px;
+}
+.preset-confirm-backdrop {
+  z-index: 70;
+}
+.preset-confirm {
+  width: min(420px, 90vw);
+}
+
+/* —— 干跑节点模拟（可选：按节点注入失败/成功结果验证分支）—— */
+.dialog.dry-dialog { width: min(780px, 94vw); }
+.dry-overrides {
+  display: flex; flex-direction: column; gap: 6px;
+  max-height: 240px; overflow: auto; padding: 2px; margin: 2px 0 6px;
+}
+.dry-override-row {
+  display: grid; grid-template-columns: minmax(140px, 1fr) 200px;
+  gap: 6px 10px; align-items: center;
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--bg);
+}
+.dry-override-row.active { border-color: rgba(74, 144, 232, .45); background: rgba(74, 144, 232, .06); }
+.dry-override-row select, .dry-override-row input { margin: 0; }
+.dry-override-row input { grid-column: 1 / -1; }
+.dry-override-node { min-width: 0; }
+.dry-override-name { font-size: 12.5px; font-weight: 600; }
+.dry-override-meta { color: var(--dim); font-size: 10.5px; font-family: Consolas, monospace; }
+.run-results .rr-sim { margin-left: 6px; }
+.run-results .rr-sim-fail { background: var(--bad-soft); color: var(--bad); }
+.run-results .rr-sim-ok { background: var(--warn-soft); color: var(--warn); }

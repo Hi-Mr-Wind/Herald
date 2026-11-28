@@ -1,0 +1,19 @@
+id: qq-bot
+name: QQ 机器人
+version: 1.0.0
+author: Herald
+description: QQ 机器人官方 API v2：向 QQ 群（group_openid）发送文本主动消息。
+runtime: script-js
+entry: send.js
+config_schema: config.schema.json
+mode: outbound
+capabilities: [text]
+permissions:
+  http: true
+  render: true
+  crypto: []
+  hosts: ["api.bot.qq.com"]
+limits:
+  timeout_ms: 5000
+  max_steps: 0
+  max_depth: 0

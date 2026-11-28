@@ -1,0 +1,100 @@
+name: ci
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: 格式检查
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then echo "未格式化: $out"; exit 1; fi
+      - name: 静态检查
+        run: go vet ./...
+      - name: 单元测试
+        run: go test ./...
+
+  web:
+    # 前端产物（internal/api/web）随源码提交：改了 web/ 必须重新构建并提交产物。
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: 安装依赖
+        run: npm ci
+      - name: 构建管理台
+        run: npm run build
+      - name: 校验产物已提交
+        working-directory: .
+        run: |
+          if [ -n "$(git status --porcelain -- internal/api/web)" ]; then
+            git --no-pager diff --stat -- internal/api/web
+            echo "::error::前端产物与源码不一致：请在 web/ 下 npm run build 并提交 internal/api/web"
+            exit 1
+          fi
+
+  integration:
+    # 双库契约测试（ADR-0003）：真实 PG/MySQL 上跑 store 契约断言。
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: herald
+          POSTGRES_DB: herald_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: herald
+          MYSQL_DATABASE: herald_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pherald" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: 存储契约测试（PG + MySQL）
+        env:
+          HERALD_TEST_PG_DSN: postgres://postgres:herald@127.0.0.1:5432/herald_test?sslmode=disable
+          HERALD_TEST_MYSQL_DSN: root:herald@tcp(127.0.0.1:3306)/herald_test?parseTime=true
+        run: go test ./internal/store/... -v
+
+  docs:
+    # 文档站（site/，VitePress）：构建失败即阻塞合并——死链、坏 frontmatter、坏组件都在这里暴露。
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: 安装依赖
+        run: npm ci
+      - name: 构建文档站
+        run: npm run build

@@ -1,0 +1,31 @@
+{
+  "title": "QQ 机器人渠道配置",
+  "description": "QQ 机器人官方 API v2 的渠道配置：应用凭证、可选固定 token 与 API 基地址。",
+  "type": "object",
+  "required": ["app_id", "client_secret"],
+  "properties": {
+    "app_id": {
+      "type": "string",
+      "title": "App ID",
+      "description": "QQ 机器人应用的 app_id。"
+    },
+    "client_secret": {
+      "type": "string",
+      "title": "Client Secret",
+      "description": "QQ 机器人应用的 client_secret，用于换取 access_token。",
+      "x-secret": true
+    },
+    "access_token": {
+      "type": "string",
+      "title": "固定 access_token",
+      "description": "直接提供 access_token 时跳过换取（有效期内重复换取也返回相同 token）。",
+      "x-secret": true
+    },
+    "api_base": {
+      "type": "string",
+      "title": "API 基地址",
+      "description": "QQ 机器人 API 基地址，默认 https://api.bot.qq.com；测试可指向本地假服务。",
+      "default": "https://api.bot.qq.com"
+    }
+  }
+}

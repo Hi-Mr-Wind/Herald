@@ -1,0 +1,53 @@
+name: Bug report
+description: 报告一个可复现的问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先搜索已有 issue。安全问题请走 [SECURITY.md](https://github.com/Hi-Mr-Wind/Herald/blob/master/SECURITY.md)，不要公开细节。
+  - type: input
+    id: version
+    attributes:
+      label: Herald 版本
+      description: 运行 `herald -version` 的输出
+      placeholder: v0.1.0 (a1b2c3d, linux/amd64, go1.27.1)
+    validations:
+      required: true
+  - type: dropdown
+    id: deploy
+    attributes:
+      label: 运行方式
+      options:
+        - 二进制发布包
+        - 源码 go run
+        - Docker / 容器
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: database
+    attributes:
+      label: 数据库
+      placeholder: PostgreSQL 16 / MySQL 8.0
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 现象
+      description: 期望结果与实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 最小复现的 API 调用、DSL 片段或配置；密钥请替换成占位符
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志
+      description: 服务端日志、`GET /v1/messages/{id}` 的尝试轨迹，或浏览器控制台报错
+      render: shell

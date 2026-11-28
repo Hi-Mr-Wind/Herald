@@ -1,0 +1,19 @@
+id: sms-generic
+name: 通用短信网关
+version: 1.0.0
+author: Herald
+description: 通用签名 HTTP 短信网关示例：带 HMAC-SHA256 签名调用 HTTP 短信接口发送文本短信。
+runtime: script-js
+entry: send.js
+config_schema: config.schema.json
+mode: outbound
+capabilities: [text]
+permissions:
+  http: true
+  crypto: [hmac-sha256]
+  render: true
+  hosts: []
+limits:
+  timeout_ms: 5000
+  max_steps: 0
+  max_depth: 0

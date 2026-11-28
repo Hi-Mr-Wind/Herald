@@ -1,0 +1,18 @@
+id: webhook
+name: Webhook
+version: 0.1.0
+author: Herald
+description: 通用 HTTP Webhook 推送：把消息以 JSON 信封发到任意 HTTP(S) 端点，零代码覆盖大多数自定义协议。
+runtime: declarative
+entry: declarative.yaml
+config_schema: config.schema.json
+mode: outbound
+capabilities: [text]
+permissions:
+  http: true
+  crypto: []
+  hosts: []
+limits:
+  timeout_ms: 10000
+  max_steps: 0
+  max_depth: 0

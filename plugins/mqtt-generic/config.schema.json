@@ -1,0 +1,71 @@
+{
+  "title": "MQTT 通用发布渠道配置",
+  "description": "mqtt-generic 的渠道配置：broker 连接参数、凭证与发布模板。仅发布；订阅请用工作流的 MQTT 触发器。",
+  "type": "object",
+  "required": [],
+  "anyOf": [
+    { "required": ["broker"] },
+    { "required": ["host"] }
+  ],
+  "properties": {
+    "broker": {
+      "type": "string",
+      "title": "Broker 地址",
+      "description": "MQTT broker 地址 host[:port]，可带 tcp:// 或 ssl:// 前缀（ssl/tls/mqtts 等前缀隐含 tls=true）。与 host/port 二选一；host/port 显式给出时优先。"
+    },
+    "host": {
+      "type": "string",
+      "title": "主机",
+      "description": "broker 主机名或 IP（优先于 broker 的解析结果）。域名同样受插件 hosts 白名单约束。"
+    },
+    "port": {
+      "type": "number",
+      "title": "端口",
+      "description": "broker 端口；缺省时 tls 用 8883、明文用 1883。"
+    },
+    "client_id": {
+      "type": "string",
+      "title": "Client ID",
+      "description": "MQTT client id；留空则由平台生成稳定随机 id（同一渠道复用同一条长连接）。"
+    },
+    "username": {
+      "type": "string",
+      "title": "用户名",
+      "description": "broker 鉴权用户名（可选）。"
+    },
+    "password": {
+      "type": "string",
+      "title": "密码",
+      "description": "broker 鉴权密码（可选，x-secret）。",
+      "x-secret": true
+    },
+    "tls": {
+      "type": "boolean",
+      "title": "TLS",
+      "description": "true = MQTT over TLS（ssl://，8883 语义）。",
+      "default": false
+    },
+    "topic_template": {
+      "type": "string",
+      "title": "Topic 模板",
+      "description": "发布 topic 模板（text/template），如 push/{{ .msg.target }}；留空则直接用 msg.target 作为 topic。"
+    },
+    "qos": {
+      "type": "number",
+      "title": "QoS",
+      "description": "0 或 1。QoS1 = 至少一次（发布成功以 PUBACK 到达为准）。QoS2 不支持。",
+      "default": 0
+    },
+    "retain": {
+      "type": "boolean",
+      "title": "Retain",
+      "description": "true = 保留消息（retained），新订阅者立即收到最后一条。",
+      "default": false
+    },
+    "payload_template": {
+      "type": "string",
+      "title": "Payload 模板",
+      "description": "payload 模板（text/template）；留空则发送消息 JSON 信封 {id, target, format, payload, attachments}。"
+    }
+  }
+}

@@ -1,0 +1,172 @@
+/* routes.css —— 路由页（Routes.tsx）与策略构建器（StrategyBuilder.tsx）专用样式。
+   只新增 .rt-* / .sb-* 类，不改 styles.css；基础控件样式沿用 styles.css 的
+   button / input / select / textarea / label / details / .pill / .row 等全局类。 */
+
+/* —— 路由列表 —— */
+.rt-name { font-size: 15px; font-weight: 600; line-height: 1.35; }
+.rt-id { color: var(--dim); font-size: 11px; font-family: Consolas, monospace; }
+.rt-off { margin-left: 6px; font-size: 10px; color: var(--warn); border: 1px solid var(--warn); border-radius: 99px; padding: 0 6px; vertical-align: 1px; }
+
+.rt-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.rt-chip {
+  display: inline-flex; align-items: center; padding: 1px 9px;
+  border: 1px solid var(--line); border-radius: 99px; font-size: 11px;
+  color: var(--fg); background: var(--bg); white-space: nowrap;
+}
+
+/* —— 新建 / 编辑对话框 —— */
+.dialog.rt-dialog { width: min(880px, 94vw); }
+
+.rt-chancard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 8px; margin: 6px 0 4px; }
+.rt-chancard {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+  cursor: pointer; font-size: 12.5px; color: var(--fg); background: var(--bg);
+}
+.rt-chancard:hover { border-color: var(--dim); }
+.rt-chancard.on { border-color: var(--acc); background: rgba(56, 189, 248, .1); }
+.rt-chancard input[type="checkbox"] { flex-shrink: 0; }
+.rt-chancard-txt { min-width: 0; display: flex; flex-direction: column; line-height: 1.4; }
+.rt-chancard-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rt-chancard-id { color: var(--dim); font-size: 10.5px; font-family: Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.rt-wf-box {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  border: 1px dashed var(--line); border-radius: 10px;
+  padding: 10px 12px; margin-top: 12px; font-size: 12.5px;
+}
+.rt-wf-box.clearing { border-color: var(--warn); }
+.rt-wf-cta { border-color: var(--acc); color: var(--acc); font-weight: 600; }
+.rt-wf-cta:hover { background: rgba(56, 189, 248, .12); }
+.rt-wf-note { font-size: 11px; color: var(--dim); margin-top: 4px; }
+
+/* —— 策略构建器 —— */
+.sb { margin-top: 4px; }
+.sb-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sb-head h3 { margin: 0; font-size: 14px; }
+.sb-head .muted { font-size: 11.5px; }
+
+.sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; margin: 10px 0 6px; }
+.sb-type-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  text-align: left; border: 1.5px solid var(--line); border-radius: 10px;
+  padding: 9px 11px; background: var(--bg); cursor: pointer;
+}
+.sb-type-card:hover { border-color: var(--dim); }
+.sb-type-card.on { border-color: var(--acc); background: rgba(56, 189, 248, .12); }
+.sb-type-kind {
+  font-size: 10px; color: var(--dim); border: 1px solid var(--line);
+  border-radius: 99px; padding: 0 6px;
+}
+.sb-type-name { font-size: 14px; font-weight: 700; }
+.sb-type-code { font-family: Consolas, monospace; font-size: 10px; color: var(--acc); }
+.sb-type-desc { font-size: 11px; color: var(--dim); line-height: 1.5; }
+
+.sb-issues {
+  border: 1px solid #7f1d1d; background: rgba(127, 29, 29, .14);
+  border-radius: 8px; padding: 8px 12px; margin: 10px 0;
+  font-size: 12px; color: var(--bad);
+}
+.sb-issues div + div { margin-top: 2px; }
+
+.sb-section { margin-top: 12px; }
+.sb-hint { font-size: 11px; color: var(--dim); margin-top: 5px; line-height: 1.65; }
+
+/* 渠道芯片多选 */
+.sb-pick .sb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sb-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px;
+  border: 1px solid var(--line); border-radius: 99px; font-size: 12px;
+  background: var(--bg); color: var(--dim); cursor: pointer;
+}
+.sb-chip:hover { border-color: var(--dim); color: var(--fg); }
+.sb-chip.on { border-color: var(--acc); color: var(--acc); background: rgba(56, 189, 248, .12); }
+.sb-chip.stale { border-color: var(--bad); color: var(--bad); cursor: default; }
+.sb-chip.stale:hover { border-color: var(--bad); color: var(--bad); }
+.sb-chip-id { font-size: 10px; opacity: .75; font-family: Consolas, monospace; }
+
+/* failover 顺序链 */
+.sb-order-row {
+  display: flex; align-items: center; gap: 8px;
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 5px 10px; margin-bottom: 6px; background: var(--bg);
+}
+.sb-order-idx {
+  width: 18px; height: 18px; border-radius: 99px; background: var(--line);
+  color: var(--fg); font-size: 11px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.sb-order-name { flex: 1; min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-order-name.stale { color: var(--bad); }
+.sb-order-name code { margin-left: 6px; font-size: 10px; color: var(--dim); }
+.sb-order-ops { display: inline-flex; gap: 4px; flex-shrink: 0; }
+.sb-stale { color: var(--bad); font-size: 10px; flex-shrink: 0; }
+
+/* weighted 权重行 */
+.sb-weight-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.sb-w-name { flex: 1; min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-w-name code { margin-left: 6px; font-size: 10px; color: var(--dim); }
+.sb-weight-row input { width: 92px; flex-shrink: 0; }
+
+/* canary 灰度滑块 */
+.sb-slider-row { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.sb-slider-row input[type="range"] { flex: 1; accent-color: var(--acc); }
+.sb-slider-val { min-width: 52px; text-align: right; font-weight: 700; color: var(--acc); font-size: 15px; }
+
+/* conditional 条件分支卡片 */
+.sb-case-card {
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px 12px; margin-bottom: 10px; background: var(--bg);
+}
+.sb-case-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; font-size: 12px; color: var(--dim); }
+.sb-case-head .sb-order-ops { margin-left: auto; }
+
+/* 折叠面板：节流 / JSON 视图 */
+.sb-fold { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-top: 12px; background: var(--bg); }
+.sb-fold summary { font-size: 12px; }
+.sb-fold-body { padding-top: 8px; }
+.sb-inline-label {
+  display: flex; align-items: center; gap: 6px;
+  margin: 12px 0 2px; color: var(--fg); font-size: 12.5px;
+}
+.sb-json { width: 100%; min-height: 170px; }
+
+/* —— 「预设策略 = 预编译工作流」心智说明卡（StrategyBuilder 顶部，可关闭）—— */
+.sb-mindcard {
+  border: 1px solid rgba(56, 189, 248, .45); border-radius: 10px;
+  background: rgba(56, 189, 248, .08); padding: 10px 12px;
+  margin: 10px 0 2px; font-size: 12px;
+}
+.sb-mindcard-head { display: flex; align-items: center; gap: 8px; }
+.sb-mindcard-head strong { font-size: 12.5px; color: var(--acc); }
+.sb-mindcard-head button { margin-left: auto; }
+.sb-mindcard p { margin: 6px 0; color: var(--fg); line-height: 1.75; }
+.sb-mindcard-flows {
+  border-top: 1px dashed var(--line); padding-top: 6px;
+  display: flex; flex-direction: column; gap: 3px;
+  font-family: Consolas, monospace; font-size: 11px; color: var(--dim);
+}
+.sb-mindcard-flows div { white-space: nowrap; overflow-x: auto; }
+
+/* —— 策略 → 工作流转换（编辑对话框「转换为工作流（高级）」+ 确认框）—— */
+.rt-conv-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.rt-conv-row .muted { font-size: 11px; }
+.rt-conv-btn { border-color: var(--acc); color: var(--acc); font-weight: 600; }
+.rt-conv-btn:hover { background: rgba(56, 189, 248, .12); }
+.rt-conv-btn.off { opacity: .55; border-style: dashed; color: var(--dim); border-color: var(--dim); }
+.rt-conv-btn.off:hover { color: var(--dim); border-color: var(--dim); background: transparent; }
+.rt-conv-hint { flex-basis: 100%; font-size: 11px; color: var(--warn); }
+
+.dialog-backdrop.rt-conv-backdrop { z-index: 60; }
+.dialog.rt-conv-dialog { width: min(680px, 92vw); }
+.rt-conv-preview, .rt-conv-notes {
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; margin: 10px 0; background: var(--bg);
+}
+.rt-conv-notes { font-size: 11.5px; color: var(--dim); }
+.rt-conv-sub { font-size: 12px; font-weight: 700; color: var(--fg); }
+.rt-conv-sub2 { font-size: 11px; color: var(--dim); margin-top: 8px; }
+.rt-conv-preview ul { margin: 4px 0 0; padding-left: 18px; }
+.rt-conv-preview li { font-family: Consolas, monospace; font-size: 11.5px; line-height: 1.9; color: var(--fg); }
+.rt-conv-notes ul { margin: 6px 0 0; padding-left: 18px; }
+.rt-conv-notes li { line-height: 1.8; }

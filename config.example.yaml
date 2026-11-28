@@ -1,0 +1,66 @@
+# Herald 配置示例（YAML）。
+#
+# 用法（三选一）：
+#   1. go run ./cmd/herald --config config.yaml
+#   2. HERALD_CONFIG=config.yaml go run ./cmd/herald
+#   3. 放到工作目录下命名为 config.yaml（自动发现，也支持 config.toml/config.yml/config.json）
+#
+# 优先级：配置文件 > 环境变量 > 缺省值——文件里出现的键覆盖同名 HERALD_* 环境变量；
+# 文件里没写的键回退环境变量，再回退缺省值。键名也可用扁平点号写法（如 server.addr），
+# 大小写不敏感。完整键表与日志滚动策略见 docs/configuration.md。
+
+server:
+  # HTTP 监听地址（env: HERALD_ADDR，缺省 :8080）。
+  addr: ":8080"
+
+db:
+  # 数据库驱动：postgres | mysql（必填；env: HERALD_DB_DRIVER）。
+  driver: "postgres"
+  # 数据库连接串（必填；env: HERALD_DB_DSN）。
+  # PG 示例：postgres://user:pass@127.0.0.1:5432/herald?sslmode=disable
+  # MySQL 示例（要求 ≥ 8.0）：user:pass@tcp(127.0.0.1:3306)/herald
+  dsn: "postgres://postgres:@127.0.0.1:5432/herald?sslmode=disable"
+
+plugins:
+  # 插件目录（env: HERALD_PLUGINS_DIR，缺省 ./plugins）。
+  dir: "./plugins"
+
+queue:
+  # worker 并发数（env: HERALD_WORKERS，缺省 4）。
+  workers: 4
+  # outbox 轮询间隔，Go 时长格式（env: HERALD_POLL_INTERVAL，缺省 200ms）。
+  poll_interval: "200ms"
+  # 单次投递尝试超时（env: HERALD_ATTEMPT_TIMEOUT，缺省 15s）。
+  attempt_timeout: "15s"
+  # 认领租约时长，必须大于 attempt_timeout（env: HERALD_LEASE，缺省 60s）。
+  lease: "60s"
+  # 单渠道最大尝试次数（env: HERALD_MAX_ATTEMPTS，缺省 5）。
+  max_attempts: 5
+  # 首次重试退避（env: HERALD_BASE_BACKOFF，缺省 2s）。
+  base_backoff: "2s"
+  # 退避上限（env: HERALD_MAX_BACKOFF，缺省 5m）。
+  max_backoff: "5m"
+
+auth:
+  # Bearer 主密钥（env: HERALD_API_KEY）；空 = 不鉴权。
+  # 建议用配置文件而不是环境变量存放密钥。
+  master_key: ""
+
+log:
+  # 日志级别：debug | info | warn | error（env: HERALD_LOG_LEVEL，缺省 info）。
+  # 注意：管理面「全局设置」页显式保存过 log_level 时启动以保存值为准，且支持热调节。
+  level: "info"
+  # 日志文件基路径；空 = 只打控制台（env: HERALD_LOG_FILE）。
+  # 落盘时按本地日期滚动：logs/herald-2026-11-26.log，跨午夜自动切新文件。
+  file: "logs/herald.log"
+  # 旧日志保留天数（含今天），0 = 永久保留（env: HERALD_LOG_MAX_DAYS，缺省 30）。
+  # 过期文件在启动与每次滚动时删除。
+  max_days: 30
+
+# Redis（可选）：多实例共享态 —— 限流/熔断计数与 SSE/WS 会话广播。
+# addr 留空 = 不启用（单实例内存行为）；Redis 不可用时自动降级内存。
+redis:
+  addr: ""
+  # addr: "192.168.31.28:6379"
+  password: ""
+  db: 0

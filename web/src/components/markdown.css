@@ -1,0 +1,58 @@
+/* 插件 README 渲染排版（scoped to .md-doc） */
+.md-doc {
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: #cfd8e6;
+  word-break: break-word;
+}
+.md-doc h1 { font-size: 20px; margin: 0 0 12px; color: #f2f6fc; border-bottom: 1px solid #24324d; padding-bottom: 8px; }
+.md-doc h2 { font-size: 16px; margin: 22px 0 10px; color: #e8eefb; }
+.md-doc h3 { font-size: 14px; margin: 18px 0 8px; color: #dfe7f5; }
+.md-doc p { margin: 8px 0; }
+.md-doc a { color: #5aa9ff; text-decoration: none; }
+.md-doc a:hover { text-decoration: underline; }
+.md-doc strong { color: #f2f6fc; }
+.md-doc code {
+  background: #16233a;
+  border: 1px solid #24324d;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 12px;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.md-doc pre {
+  background: #0e1a2f;
+  border: 1px solid #24324d;
+  border-radius: 8px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 10px 0;
+}
+.md-doc pre code { background: none; border: none; padding: 0; font-size: 12px; }
+.md-doc ul, .md-doc ol { margin: 8px 0; padding-left: 22px; }
+.md-doc li { margin: 3px 0; }
+.md-doc blockquote {
+  margin: 10px 0;
+  padding: 6px 14px;
+  border-left: 3px solid #33507e;
+  background: #132038;
+  color: #aebdd4;
+  border-radius: 0 6px 6px 0;
+}
+.md-doc table {
+  border-collapse: collapse;
+  margin: 12px 0;
+  width: 100%;
+  font-size: 12.5px;
+  display: block;
+  overflow-x: auto;
+}
+.md-doc th, .md-doc td {
+  border: 1px solid #24324d;
+  padding: 6px 10px;
+  text-align: left;
+}
+.md-doc th { background: #16233a; color: #e8eefb; white-space: nowrap; }
+.md-doc tr:nth-child(even) td { background: #101c30; }
+.md-doc hr { border: none; border-top: 1px solid #24324d; margin: 18px 0; }
+.md-doc img { max-width: 100%; border-radius: 6px; }

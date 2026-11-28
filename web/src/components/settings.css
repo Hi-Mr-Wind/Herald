@@ -1,0 +1,97 @@
+/* 设置页（Settings.tsx）专用样式：页头说明行、卡片统一头部、状态徽标行、布尔开关行等。
+   基础观感来自 styles.css（.card / .pill / .msg / pre.out）与 market.css（.set-* / .mk-*），
+   此处只补设置页自有布局，不动 styles.css / market.css。 */
+
+/* —— 页头总说明行：左说明 + 右「重新加载」—— */
+.set-page-note { display: flex; align-items: center; gap: 10px; margin: -4px 0 14px; }
+.set-page-note .spacer { flex: 1; }
+.set-page-note code { color: var(--dim); }
+
+/* —— 卡片堆叠：统一间距 —— */
+.set-stack { display: flex; flex-direction: column; gap: 14px; }
+.set-stack > .card { margin-bottom: 0; }
+
+/* —— 统一卡片头部：左标题 + 一句副题，右状态徽标 / 保存按钮 —— */
+.set-card-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.set-card-title { flex: 1; min-width: 0; }
+.set-card-head h2 { font-size: 14px; letter-spacing: .3px; margin-bottom: 3px; }
+.set-sub { color: var(--dim); font-size: 11.5px; line-height: 1.6; }
+.set-card-act { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+/* —— 卡内保存结果行 —— */
+.set-msg { margin: 0 0 12px; }
+
+/* —— 布尔开关行（告警联动 / MCP 开关）—— */
+.set-bool-row,
+.set-field label.set-bool-row {
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.set-bool-row input[type="checkbox"] { width: auto; }
+.set-bool-row:has(input:disabled) { cursor: default; opacity: .75; }
+
+/* —— 表单控件与表格同观感：12-13px、数字等宽 —— */
+.set-field input,
+.set-field select { font-size: 12.5px; }
+.set-field input[type="number"] { font-variant-numeric: tabular-nums; }
+
+/* —— AI 模型卡：预置按钮行 / API Key 输入行 —— */
+.set-presets { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
+.set-presets .muted { font-size: 11.5px; }
+.set-secret-row { display: flex; align-items: center; gap: 8px; }
+.set-secret-row input { flex: 1; min-width: 0; }
+.set-secret-row button { flex-shrink: 0; }
+
+/* —— AI 生成弹层模式徽标（AIGenerateDialog 顶部）：灰=规则模板生成，亮=AI 模型 —— */
+.ai-mode-row { display: flex; align-items: center; gap: 10px; margin: -6px 0 12px; }
+.ai-mode-row .muted { font-size: 11.5px; }
+.pill.ai-badge-rules { background: rgba(126, 140, 164, .12); color: var(--dim); border-color: rgba(126, 140, 164, .3); }
+.pill.ai-badge-llm {
+  background: var(--acc);
+  color: #0b1220;
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px var(--acc-soft);
+  font-weight: 600;
+}
+
+/* —— AI 生成过程时间线（SSE 实时推送：步骤/思考/工具/校验）—— */
+.dialog.ai-dialog { width: min(760px, 94vw); }
+.ai-progress {
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+  margin: 10px 0 4px; overflow: hidden;
+}
+.ai-progress-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; border-bottom: 1px solid var(--line);
+  background: rgba(74, 144, 232, .06);
+}
+.ai-progress-title { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; }
+.ai-spinner {
+  width: 12px; height: 12px; border-radius: 50%; display: inline-block;
+  border: 2px solid var(--acc-soft); border-top-color: var(--acc);
+  animation: herald-spin .8s linear infinite;
+}
+.ai-progress-list { max-height: 230px; overflow: auto; padding: 8px 12px; }
+.ai-progress-item { display: flex; gap: 8px; padding: 4px 0; font-size: 12px; line-height: 1.5; }
+.ai-progress-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); margin-top: 7px; flex: none; }
+.ai-progress-step .ai-progress-dot { background: var(--acc); }
+.ai-progress-validate .ai-progress-dot { background: var(--ok); }
+.ai-progress-error .ai-progress-dot { background: var(--bad); }
+.ai-progress-tool .ai-progress-dot { background: var(--warn); }
+.ai-progress-thinking { color: var(--dim); }
+.ai-progress-thinking .ai-progress-dot { background: var(--warn); }
+.ai-progress-body { min-width: 0; flex: 1; }
+.ai-progress-msg { white-space: pre-wrap; word-break: break-word; }
+.ai-progress-stage { margin-left: 8px; color: var(--dim); font-size: 10.5px; }
+.ai-progress-detail {
+  margin: 4px 0 0; padding: 6px 8px; max-height: 140px; overflow: auto;
+  background: #0a101d; border: 1px solid var(--line); border-radius: 6px;
+  font-size: 11px; white-space: pre-wrap; word-break: break-word;
+}

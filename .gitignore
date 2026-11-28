@@ -1,0 +1,61 @@
+# Binaries & build output
+/bin/
+/dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test & coverage
+*.test
+*.out
+coverage.html
+coverage.txt
+
+# Go workspace (local only)
+go.work
+go.work.sum
+
+# Dependency (if vendoring is ever enabled locally)
+/vendor/
+
+# Frontend (web/): dependencies not committed; build output internal/api/web/ is committed
+web/node_modules/
+web/dist/
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local config & secrets - never commit
+.env
+.env.*
+*.local.yaml
+*.local.yml
+secrets/
+/config.toml
+/config.yaml
+/config.yml
+/config.json
+
+# 插件签名：私钥绝不入库（official.dev.key 等）；签名产物不入库
+/dist-plugins/
+keys/*.dev.key
+keys/*.key
+
+# Runtime data
+/data/
+*.log
+
+# Scratch / temp
+.demo/
+.gocache/
+.gotmp/
+*.bundle

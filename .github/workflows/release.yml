@@ -1,0 +1,64 @@
+name: release
+
+# 打 tag 即发布：构建全平台发行版 + 插件包，创建 GitHub Release 并上传附件。
+# 配置仓库 Secrets 后可同时发布到 Gitee：
+#   PLUGIN_SIGN_KEY  官方插件签名私钥（keys/official.dev.key 的内容，单行 hex）
+#   GITEE_TOKEN      Gitee 私人令牌（projects 权限）
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号（如 v1.0.0），留空则用当前 tag"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            site/package-lock.json
+
+      - name: 写入插件签名私钥
+        env:
+          PLUGIN_SIGN_KEY: ${{ secrets.PLUGIN_SIGN_KEY }}
+        run: |
+          if [ -n "${PLUGIN_SIGN_KEY}" ]; then
+            mkdir -p keys
+            printf '%s' "${PLUGIN_SIGN_KEY}" > keys/official.dev.key
+            chmod 600 keys/official.dev.key
+            echo "插件签名私钥已就绪"
+          else
+            echo "未配置 PLUGIN_SIGN_KEY：本次跳过插件包（仅发布二进制）"
+          fi
+
+      - name: 构建并发布
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          version="${{ github.event.inputs.version }}"
+          if [ -z "${version}" ]; then version="${GITHUB_REF_NAME}"; fi
+          go run ./scripts/release -version "${version}" -publish -docs

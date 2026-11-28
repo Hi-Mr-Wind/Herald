@@ -1,0 +1,18 @@
+id: mqtt-generic
+name: MQTT 通用发布
+version: 1.0.0
+author: Herald
+description: 把通知发布为一条 MQTT 消息（QoS0/1、可选 retain、topic/payload 模板）。仅发布（outbound）；订阅请用工作流的 MQTT 触发器。
+runtime: script-js
+entry: send.js
+config_schema: config.schema.json
+mode: outbound
+capabilities: [text]
+permissions:
+  mqtt: true
+  render: true
+  hosts: []
+limits:
+  timeout_ms: 10000
+  max_steps: 0
+  max_depth: 0

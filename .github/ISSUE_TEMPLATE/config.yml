@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全问题
+    url: https://github.com/Hi-Mr-Wind/Herald/security/advisories/new
+    about: 请通过私密安全公告报告漏洞，不要开公开 issue
+  - name: 使用与部署问题
+    url: https://github.com/Hi-Mr-Wind/Herald/discussions
+    about: 配置、部署、插件用法等提问走 Discussions

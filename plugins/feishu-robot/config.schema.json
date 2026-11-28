@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "required": ["webhook"],
+  "properties": {
+    "webhook": {
+      "type": "string",
+      "title": "机器人 Webhook 地址",
+      "description": "飞书群设置 → 自定义机器人 → Webhook 地址"
+    },
+    "secret": {
+      "type": "string",
+      "title": "加签密钥",
+      "x-secret": true,
+      "description": "机器人安全设置勾选「签名校验」时填写；关键词/IP 白名单模式留空"
+    }
+  }
+}
