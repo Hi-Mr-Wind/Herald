@@ -565,3 +565,56 @@ func parseIP(t *testing.T, s string) net.IP {
 	}
 	return ip
 }
+
+// —— 默认分支回退与 Gitee 归档 UA ——
+
+// TestResolveFallsBackToAlternateBranch 省略 /tree/<branch> 时，默认分支 404
+// 应回退到另一条主干名（GitHub 仓库常把默认分支设成 master）。
+func TestResolveFallsBackToAlternateBranch(t *testing.T) {
+	archive := makeZip(t, map[string]string{
+		"demo-master/plugins/webhook/plugin.yaml": pluginYAML("webhook", "Webhook", "1.0.0", "d"),
+	})
+	mux := http.NewServeMux()
+	mux.HandleFunc("/acme/demo/zip/refs/heads/main", http.NotFound)
+	mux.HandleFunc("/acme/demo/zip/refs/heads/master", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(archive)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	c := &Client{Endpoints: Endpoints{GitHubZip: srv.URL, GitHubRaw: srv.URL}}
+	info, err := c.Resolve(context.Background(), nil, "https://github.com/acme/demo")
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if len(info.Plugins) != 1 || info.Plugins[0].ID != "webhook" {
+		t.Fatalf("回退分支后应识别 webhook，实际 %+v", info.Plugins)
+	}
+}
+
+// TestResolveGiteeSendsDownloaderUA 校验市场请求 UA 含 curl 标识：
+// Gitee 匿名归档下载只放行命令行工具 UA，否则返回登录页 HTML。
+func TestResolveGiteeSendsDownloaderUA(t *testing.T) {
+	archive := makeZip(t, map[string]string{
+		"demo-master/plugins/webhook/plugin.yaml": pluginYAML("webhook", "Webhook", "1.0.0", "d"),
+	})
+	mux := http.NewServeMux()
+	mux.HandleFunc("/acme/demo/repository/archive/master.zip", func(w http.ResponseWriter, r *http.Request) {
+		if !strings.Contains(r.UserAgent(), "curl/") {
+			_, _ = w.Write([]byte("<html>Login</html>"))
+			return
+		}
+		_, _ = w.Write(archive)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	c := &Client{Endpoints: Endpoints{GiteeZip: srv.URL, GiteeRaw: srv.URL}}
+	info, err := c.Resolve(context.Background(), nil, "https://gitee.com/acme/demo")
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if len(info.Plugins) != 1 || info.Plugins[0].ID != "webhook" {
+		t.Fatalf("应识别 webhook，实际 %+v", info.Plugins)
+	}
+}

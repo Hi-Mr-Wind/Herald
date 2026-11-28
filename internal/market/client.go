@@ -224,15 +224,37 @@ func (c *Client) Install(ctx context.Context, mgr Installer, source store.Plugin
 
 // downloadArchive 下载仓库归档（github: codeload .../zip/refs/heads/<branch>；
 // gitee: .../repository/archive/<branch>.zip）。
+// 省略 /tree/<branch> 时按平台默认分支探测；默认分支 404 再回退另一条主干名
+// （GitHub 默认 main、Gitee 默认 master，实际仓库常与之相反）。
 func (c *Client) downloadArchive(ctx context.Context, host, owner, repo, branch string) ([]byte, error) {
-	data, status, err := c.fetchGet(ctx, c.archiveURL(host, owner, repo, branch), maxArchiveBytes)
-	if err != nil {
-		return nil, err
+	branches := []string{branch}
+	if branch == defaultBranch(host) {
+		branches = append(branches, alternateBranch(host))
 	}
-	if status != http.StatusOK {
-		return nil, statusError(c.archiveURL(host, owner, repo, branch), status)
+	var lastErr error
+	for _, b := range branches {
+		url := c.archiveURL(host, owner, repo, b)
+		data, status, err := c.fetchGet(ctx, url, maxArchiveBytes)
+		if err != nil {
+			return nil, err
+		}
+		if status == http.StatusOK {
+			return data, nil
+		}
+		lastErr = statusError(url, status)
+		if status != http.StatusNotFound {
+			return nil, lastErr
+		}
 	}
-	return data, nil
+	return nil, lastErr
+}
+
+// alternateBranch 返回另一条常见主干名，用于默认分支回退。
+func alternateBranch(host string) string {
+	if host == HostGitHub {
+		return "master"
+	}
+	return "main"
 }
 
 // archiveURL 构造仓库归档下载地址。
@@ -282,13 +304,18 @@ func statusError(rawURL string, status int) error {
 	return fmt.Errorf("下载 %s 失败: HTTP %d", rawURL, status)
 }
 
+// requestUserAgent 是市场请求的 UA。Gitee 的匿名归档下载有 UA 白名单：
+// 只放行 curl/wget 这类命令行工具，其他 UA 会以 HTTP 200 返回登录页 HTML，
+// 表现为"仓库归档不是合法 zip"。UA 里带上 curl 标识即可两个平台通用。
+const requestUserAgent = "herald-market/1.0 (curl/8.13.0)"
+
 // fetchGet GET 一个地址并读回正文（maxBytes 上限）；网络错误时 status=0。
 func (c *Client) fetchGet(ctx context.Context, rawURL string, maxBytes int64) ([]byte, int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return nil, 0, err
 	}
-	req.Header.Set("User-Agent", "herald-market/1.0")
+	req.Header.Set("User-Agent", requestUserAgent)
 	resp, err := c.httpClient().Do(req)
 	if err != nil {
 		return nil, 0, fmt.Errorf("下载 %s 失败: %w", rawURL, err)
