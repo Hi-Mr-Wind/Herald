@@ -12,11 +12,11 @@ SMTP 邮件推送（官方，`runtime: script-js`）：通过 SMTP 服务器向�
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `host` | string | 是 | SMTP 服务器地址 |
-| `port` | number | 是 | SMTP 端口（25/465/587 等） |
+| `port` | number | 是 | SMTP 端口：465 隐式 TLS，587/25 明文 + STARTTLS |
 | `username` | string | 否 | SMTP 认证用户名（PLAIN），留空不认证 |
 | `password` | string（x-secret） | 否 | SMTP 认证密码 |
 | `from` | string | 是 | 发件人地址 |
-| `tls` | string | 否 | none / starttls / tls，默认 starttls |
+| `tls` | string | 否 | auto / none / starttls / tls，默认 auto（按端口推断） |
 
 ## payload 约定（回退链）
 
@@ -28,9 +28,12 @@ SMTP 邮件推送（官方，`runtime: script-js`）：通过 SMTP 服务器向�
 | `payload.text` | text/plain 正文（优先） |
 | `payload.content` | `text` 缺失或为空时回退为正文，再回退 `title` |
 | 二者皆缺 | 正文为空字符串 |
-| 收件人 | `msg.targets`（预留，多收件人，取各 `t.id`）→ `msg.target` |
+| 收件人 | `msg.targets`（多收件人，取各 `t.id`）→ `msg.target` |
 
-注意：收件人取 `msg.targets`（多收件人场景）或 `msg.target`（单收件人）。
+注意：收件人取 `msg.targets`（多收件人场景）或 `msg.target`（单收件人）。消息没带
+targets 时**引擎用渠道配置的 `default_target` 兜底**（平台级可选键，插件不感知，
+见 `docs/api.md`「渠道 config」），试发同样适用——所以「渠道 = 一个固定收件人」
+时在渠道配置里填 `default_target` 即可。两者都为空时不发信，直接返回可操作的失败原因。
 
 ## 消息格式支持
 
@@ -50,8 +53,11 @@ SMTP 邮件推送（官方，`runtime: script-js`）：通过 SMTP 服务器向�
 
 ## 使用注意
 
-- **TLS**：`tls` 缺省按 starttls（配置表单的 default 只是提示，脚本内兜底）；
-  `tls: none` 为明文，仅建议在内网/测试时使用。
+- **TLS**：`tls` 缺省为 `auto`——465/994 走隐式 TLS，其余端口明文连接后强制
+  STARTTLS（服务端不支持就报错，不会降级明文；明文必须显式写 `none`）。
+  也可显式写 `tls` / `starttls` / `none`。`none` 仅建议内网/测试。
+  端口与模式不匹配时的表现：**465 配 starttls 会在问候（220）前断开，报
+  `smtp: 建立会话 …: EOF`**；587/25 配 `tls` 报 TLS 握手不是 TLS 记录。
 - **认证**：走 PLAIN 认证；`username` 为空时不做认证。注意多数 SMTP 服务要求
   starttls/tls 后才允许认证。
 - **失败与重试**：SMTP 配置/认证/收件人错误基本不可重试，脚本 catch 后统一返回

@@ -102,25 +102,25 @@ curl -sS -X POST "$BASE/v1/admin/channels" -H "Authorization: Bearer $TOKEN" \
 | 字段 | 必填 | 说明 |
 |---|---|---|
 | `host` | 是 | SMTP 服务器，如 `smtp.example.com` |
-| `port` | 是 | 端口（number），25 / 465 / 587 |
+| `port` | 是 | 端口（number）：465 隐式 TLS，587/25 明文 + STARTTLS |
 | `username` | 否 | PLAIN 认证用户名；留空表示不认证 |
 | `password` | 否 | 认证密码，`x-secret` |
 | `from` | 是 | 发件人地址 |
-| `tls` | 否 | `none` / `starttls` / `tls`，默认 `starttls` |
+| `tls` | 否 | `auto` / `none` / `starttls` / `tls`，默认 `auto`（465→隐式 TLS，其余→STARTTLS） |
 
-`capabilities: [text, markdown, attachment]`，`permissions: {smtp, render}`（不引入 http/crypto），超时 15000ms。收件人取 `msg.targets`（多收件人，取各 `id`）→ 回退 `msg.target`。
+`capabilities: [text, markdown, attachment]`，`permissions: {smtp, render}`（不引入 http/crypto），超时 15000ms。收件人取 `msg.targets`（多收件人，取各 `id`）→ 回退 `msg.target`；消息没带 targets 时用平台级可选键 `default_target` 兜底，试发同样适用。
 
 获取凭证（菜单名以各服务商控制台为准）：
 1. 邮箱服务商控制台开启 SMTP 服务，生成「授权码 / 专用密码」（多数不允许直接用登录密码）；
-2. 记下服务器与端口：465 多为隐式 TLS（`tls`），587 对应 `starttls`，25 多为 `none`；`from` 与认证账号保持一致，否则容易被判垃圾邮件。
+2. 记下服务器与端口：465 多为隐式 TLS，587/25 用 STARTTLS——别去猜，`tls` 留 `auto` 会按端口自动选；`from` 与认证账号保持一致，否则容易被判垃圾邮件。
 
 ```bash
 curl -sS -X POST "$BASE/v1/admin/channels" -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"id":"ch-email","provider_id":"email","name":"值班邮件","config":{"host":"smtp.example.com","port":587,"username":"bot@example.com","password":"***","from":"bot@example.com","tls":"starttls"}}'
+  -d '{"id":"ch-email","provider_id":"email","name":"值班邮件","config":{"host":"smtp.example.com","port":587,"username":"bot@example.com","password":"***","from":"bot@example.com","tls":"starttls","default_target":"oncall@example.com"}}'
 ```
 
-验证与常见错误：试发要填 `target`（收件邮箱），否则消息没有收件人；**TLS 模式错**是最常见的失败（465 配 `starttls`、587 配 `tls` 都握手不过）；SMTP 配置/认证/收件人错误基本不可重试，网络瞬时错误当前也按不可重试处理（保守）。
+验证与常见错误：收件人取请求体 `target` → 渠道 `default_target`，两者都没有会直接报「收件人为空」（不发信，也不重试）——这也是管理台试发最常撞到的一条；**TLS 模式错**是最常见的失败：465 配 `starttls` 往往在问候（220）前被断开，报 `smtp: 建立会话 …: EOF`；587/25 配 `tls` 则是 TLS 握手失败。不想记映射就把 `tls` 设成 `auto`，插件与宿主都会按端口推断，并在错误文本里给出提示；SMTP 配置/认证/收件人错误基本不可重试，网络瞬时错误当前也按不可重试处理（保守）。
 
 ## 通用短信 sms-generic
 
@@ -143,7 +143,7 @@ curl -sS -X POST "$BASE/v1/admin/channels" -H "Authorization: Bearer $TOKEN" \
   -d '{"id":"ch-sms","provider_id":"sms-generic","name":"短信告警","config":{"endpoint":"https://sms.example.com/send","app_key":"ak","app_secret":"***","sign_name":"Herald"}}'
 ```
 
-验证与常见错误：试发时 `target` 填手机号；成功判定是 `resp.json.code == 0`，`external_id` 取 `resp.json.biz_id`；**签名不对**最常见且各家差异大（参数排序、空值剔除、时间戳到秒、base64 而非 hex）——改 `send.js` 的拼接规则，别改平台。
+验证与常见错误：收件人取请求体 `target` → 渠道 `default_target`，都没有时手机号为空、网关必然拒收；成功判定是 `resp.json.code == 0`，`external_id` 取 `resp.json.biz_id`；**签名不对**最常见且各家差异大（参数排序、空值剔除、时间戳到秒、base64 而非 hex）——改 `send.js` 的拼接规则，别改平台。
 
 ## QQ 机器人 qq-bot
 

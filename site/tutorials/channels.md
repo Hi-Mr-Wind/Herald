@@ -128,7 +128,7 @@ curl -sS -X POST "$BASE/v1/admin/channels" \
 |---|---|
 | `host` / `port` / `from` | 必填；端口常见 25 / 465 / 587 |
 | `username` / `password` | 认证走 PLAIN；`username` 留空表示不认证 |
-| `tls` | `none` 明文 / `starttls` 升级加密（缺省）/ `tls` 隐式 TLS |
+| `tls` | `auto`（缺省，按端口推断）/ `none` 明文 / `starttls` 升级加密 / `tls` 隐式 TLS |
 
 收件人取消息的 `targets` → `target`；都不传时回落到渠道的 `default_target`（上面的 `oncall@example.com`）。
 
@@ -142,7 +142,7 @@ curl -sS -X POST "$BASE/v1/admin/channels/ch-mail/test" \
 
 常见错误（SMTP 的配置错误基本**不可重试**，会直接进死信，改完配置后要重放）：
 
-- **端口与 TLS 不匹配**：465 是隐式 TLS，必须 `tls: "tls"`；587 一般 `starttls`；把 465 配成 `starttls` 会得到 `tls: first record does not look like a TLS handshake` 一类错误；
+- **端口与 TLS 不匹配**：465 是隐式 TLS（`tls: "tls"`），587/25 用 `starttls`。把 465 配成 `starttls` 时服务端在问候前就断开，报 `smtp: 建立会话 …: EOF`；反过来 587 配 `tls` 是 TLS 握手失败。`tls` 留 `auto` 让插件按端口选，错误文本也会直接指出该改成什么；
 - **认证被拒**：多数服务要求先加密再认证，`tls: "none"` 下 PLAIN 认证会被拒；
 - **发件人与账号不符**：`from` 通常必须等于（或属于）认证账号的域，否则被 SMTP 服务器 reject。
 
@@ -207,7 +207,7 @@ curl -sS -X POST "$BASE/v1/admin/channels/ch-inapp/test" \
 
 ## 如果卡住了
 
-1. 创建渠道返回 `400 渠道配置校验失败: …`：按提示补必填字段，或把枚举值改成 schema 允许的值（如 `tls` 只接受 `none`/`starttls`/`tls`）。
+1. 创建渠道返回 `400 渠道配置校验失败: …`：按提示补必填字段，或把枚举值改成 schema 允许的值（如 `tls` 只接受 `auto`/`none`/`starttls`/`tls`）。
 2. 试发 `ok:false` 但 `request` 看着没问题：先看 `response` 里的状态码与正文前缀，再判断是对端拒绝还是网络不可达。
 3. 渠道创建报 `插件 xxx 未安装`：`GET /v1/admin/plugins` 核对插件 ID 与启用状态，插件要放在 `plugins.dir`（缺省 `./plugins`）。
 4. 试发成功但正式消息失败：比对两者的 `target`——试发缺省用 `default_target`，正式消息可能带了不同的 `targets`。更多排障路径见[排障：干跑、运行记录与死信](/tutorials/observability)。

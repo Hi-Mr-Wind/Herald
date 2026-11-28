@@ -163,7 +163,7 @@ func toolRegistry() []toolDef {
 			name: "channel_test",
 			description: "渠道试发（写操作）：用样例消息对渠道做一次真实投递并返回脱敏报告。⚠️ 会真实发出一条测试消息（不可撤销）。" +
 				"对应 REST：POST /v1/admin/channels/{id}/test。",
-			schema: json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"渠道 id"},"target":{"type":"string","description":"可选接收方（raw 目标）"},"payload":{"type":"object","description":"可选样例消息体，缺省用内置测试文案"}},"required":["id"],"additionalProperties":false}`),
+			schema: json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"渠道 id"},"target":{"type":"string","description":"可选接收方（raw 目标）；缺省用渠道配置的 default_target"},"payload":{"type":"object","description":"可选样例消息体，缺省用内置测试文案"}},"required":["id"],"additionalProperties":false}`),
 			run:    toolChannelTest,
 		},
 		{

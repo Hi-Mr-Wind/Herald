@@ -110,6 +110,12 @@ response:
 `x-secret: true`=密码框（加密存储、日志脱敏）、`x-ui: "textarea"|"code"`=大输入框。
 object/array 类型字段会渲染成"高级 JSON"框。
 
+**平台级可选键**（不进 schema、插件不感知，见 [api.md](api.md) 的渠道 `config`）：
+`default_target`（消息没带 `targets` 时的接收方）、`rate_per_sec`/`rate_burst`（限流）、
+`breaker_failures`/`breaker_cooldown_s`（熔断）。按 `msg.target` 定位接收方的插件
+（邮件/短信/QQ/MQTT…）应让用户在渠道里填 `default_target`——这样"渠道 = 固定接收方"
+与渠道试发都不必再传 target。
+
 ## 3. script-js 插件（脚本路径）
 
 `plugin.yaml` 改 `runtime: script-js`、`entry: send.js`，并在 permissions 声明所需能力。
@@ -138,7 +144,7 @@ function send(msg, config, host) {
 | `host.http.get/post/put/del/request(url, opts)` | `http` | **碰网络的唯一出口**。opts 支持 headers/json/body/timeoutMs；返回 `{status, text, json, headers}` |
 | `host.crypto.hmac_sha256(key, s)` / `hmac_sha256_base64` / `sha256` / `base64_encode/decode` | `crypto` | 签名计算，返回 hex / base64 |
 | `host.render(tpl, data)` | `render` | 模板渲染（函数同 declarative） |
-| `host.smtp.send({server:{host,port,username,password,tls}, from, to, subject, text, html})` | `smtp` | 发邮件，tls: none/starttls/tls |
+| `host.smtp.send({server:{host,port,username,password,tls}, from, to, subject, text, html})` | `smtp` | 发邮件，tls: auto/none/starttls/tls（auto 按端口推断） |
 | `host.url_encode(s)` | — | URL 百分号编码（签名串拼接常用），始终注入 |
 | `host.json.encode/decode`、`host.log(level, msg)`、`host.time.now()` | — | 始终注入（log 自动脱敏） |
 
@@ -177,6 +183,8 @@ function send(msg, cfg, host) {
 1. **本地装载**：开发目录直接放 `plugins/<id>/`，重启服务即加载（日志列出插件）；
 2. **渠道试发**：管理台「渠道 → 新建（选你的插件）→ 保存并试发」，或
    `POST /v1/admin/channels/{id}/test` —— 返回**脱敏后的请求/响应报告**（配错字段一眼可见）；
+   接收方与真实投递同语义：请求体 `target` → 渠道配置 `default_target`；按 target 定位
+   收件人的插件两者都没有时会失败（报告 `error` 里写明）；
 3. **系统日志**页看服务端错误；`GET /v1/messages/{id}` 看每次尝试的错误；
 4. 打包安装：目录打 zip → `POST /v1/admin/plugins`（管理台「插件 → 上传安装」），热生效；
 5. 常见错误速查：

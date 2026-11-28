@@ -25,19 +25,17 @@ import (
 // 兼容：模型不支持 tools（无 tool_calls）→ 按旧单发路径处理每轮文本。
 
 // llmDefaultBudget 是缺省回路总预算（opts.Timeout 未设时）。
-// 超时分布（契约）：opts.Timeout 是智能体回路的总预算（缺省 180s，回路内所有
-// 请求与工具执行共享）；单次 chat/completions 请求的读超时 = min(剩余预算, 60s)，
-// 避免一次慢请求吃光整份预算。后续由全局设置键 llm_timeout_seconds 覆盖（api 层接线）。
-const llmDefaultBudget = 180 * time.Second
-
-// llmRequestTimeout 是单次 chat/completions 请求的读超时上限。
-const llmRequestTimeout = 60 * time.Second
+// 超时分布（契约）：opts.Timeout 是智能体回路的总预算（缺省 300s，回路内所有
+// 请求与工具执行共享）；单次 chat/completions 请求可用完整剩余预算，不再额外
+// 压一个更短的请求级上限（思考型/长输出模型一次请求常常超过 1 分钟）。
+// 全局设置键 llm_timeout_seconds 可覆盖总预算（api 层接线）。
+const llmDefaultBudget = 300 * time.Second
 
 // maxAgentRounds 是智能体回路的最大请求轮数（工具轮与最终文本轮都计数）。
 const maxAgentRounds = 8
 
 // llmClient 封装一次生成会话的 OpenAI 兼容调用。
-// hc 为 nil 时按 reqTimeout（单请求读超时）临时建客户端。
+// hc 为 nil 时按 reqTimeout（本次请求可用预算）临时建客户端。
 type llmClient struct {
 	cfg LLMConfig
 	hc  *http.Client
@@ -93,7 +91,7 @@ func (c *llmClient) endpoint() string {
 // chat 发起一轮对话补全，返回助手文本、推理过程（可选）与工具调用（可同时非空）。
 // msgs 携带完整对话历史（system/user/assistant/tool），tools 非空时随请求
 // 声明可调用工具（不支持 tools 的模型会忽略并只回文本 —— 即旧单发路径）。
-// reqTimeout 是本次请求的读超时（min(剩余预算, llmRequestTimeout)）。
+// reqTimeout 是本次请求可用的读超时（= 回路剩余总预算）。
 func (c *llmClient) chat(ctx context.Context, msgs []chatMessage, tools []toolDef, reqTimeout time.Duration) (string, string, []toolCall, error) {
 	url := c.endpoint()
 	if url == "" {
@@ -121,7 +119,7 @@ func (c *llmClient) chat(ctx context.Context, msgs []chatMessage, tools []toolDe
 	if hc == nil {
 		t := reqTimeout
 		if t <= 0 {
-			t = llmRequestTimeout
+			t = llmDefaultBudget
 		}
 		hc = &http.Client{Timeout: t}
 	}
@@ -407,7 +405,7 @@ func sendChannelIDs(spec core.PipelineSpec) []string {
 //     （提取 → Check → 失败重试一次），行为与旧版一致。
 //
 // 超时分布：opts.Timeout 是回路总预算（缺省 llmDefaultBudget，含工具执行）；
-// 单次请求读超时 = min(剩余预算, llmRequestTimeout)。
+// 单次请求可用完整剩余预算（不再有 60s 请求级上限）。
 func generateLLM(ctx context.Context, desc string, opts Options) (Result, error) {
 	budget := opts.Timeout
 	if budget <= 0 {
@@ -435,17 +433,23 @@ func generateLLM(ctx context.Context, desc string, opts Options) (Result, error)
 	retried := false     // 出口失败的补救重试是否已用掉（沿用"重试一次"上限）
 
 	for round := 1; round <= maxAgentRounds; round++ {
-		// 单次请求读超时 = min(剩余预算, 60s)；预算耗尽即止。
-		reqTimeout := llmRequestTimeout
-		if rem := time.Until(deadline); rem <= 0 {
+		// 单次请求可用完整剩余预算：不再额外压短上限（思考型模型一次生成可能 >60s）。
+		rem := time.Until(deadline)
+		if rem <= 0 {
 			emit(opts, "error", "llm", "生成超时", fmt.Sprintf("回路总预算 %s 已耗尽", budget))
 			return Result{}, fmt.Errorf("%w: 生成超时（回路总预算 %s 已耗尽）", ErrLLM, budget)
-		} else if rem < reqTimeout {
-			reqTimeout = rem
 		}
-		emit(opts, "step", "llm", fmt.Sprintf("第 %d 轮：请求模型", round), "")
+		reqTimeout := rem
+		emit(opts, "step", "llm", fmt.Sprintf("第 %d 轮：请求模型", round),
+			fmt.Sprintf("模型生成中，最长等待 %s（总预算 %s）", reqTimeout.Round(time.Second), budget))
 		content, reasoning, calls, err := cl.chat(ctx, msgs, tools, reqTimeout)
 		if err != nil {
+			if isTimeoutErr(err) {
+				msg := fmt.Sprintf("模型请求超时（总预算 %s 已耗尽）：%v", budget, err)
+				emit(opts, "error", "llm", "模型请求超时",
+					"可在「设置 → AI 模型 → 生成超时」调大 llm_timeout_seconds（如 600），或改用更快的模型后重试")
+				return Result{}, fmt.Errorf("%w: %s", ErrLLM, msg)
+			}
 			emit(opts, "error", "llm", "模型请求失败", err.Error())
 			return Result{}, fmt.Errorf("%w: %v", ErrLLM, err)
 		}
@@ -503,6 +507,22 @@ func generateLLM(ctx context.Context, desc string, opts Options) (Result, error)
 	}
 	emit(opts, "error", "rounds", fmt.Sprintf("超过智能体回路上限（%d 轮）", maxAgentRounds), "")
 	return Result{}, fmt.Errorf("%w: 超过智能体回路上限（%d 轮）仍未产出合法 DSL", ErrLLM, maxAgentRounds)
+}
+
+// isTimeoutErr 判定错误是否属于超时：既覆盖 ctx deadline，也覆盖
+// http.Client.Timeout 落在读响应体阶段（错误文案为 Client.Timeout）。
+func isTimeoutErr(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	var te interface{ Timeout() bool }
+	if errors.As(err, &te) && te.Timeout() {
+		return true
+	}
+	return false
 }
 
 // summarizeToolResult 把工具结果压缩成一行过程说明（完整结果仍回填给模型）。

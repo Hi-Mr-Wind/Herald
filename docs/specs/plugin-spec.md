@@ -144,7 +144,7 @@ function send(msg, cfg, host) {
 | `host.render(tpl, msg)` | `render` | 内核模板引擎渲染 |
 | `host.crypto.hmac_sha256/hmac_sha256_base64/base64/sha256` | `crypto` | 签名计算由宿主实现，脚本不自带密码学（hex 与 base64 两种 HMAC 输出） |
 | `host.url_encode(s)` | — | URL 百分号编码，始终注入（签名串拼接常用） |
-| `host.smtp.send(opts)` | `smtp` | 邮件发送（net/smtp + PLAIN；tls: none/starttls/tls），口令永不入日志 |
+| `host.smtp.send(opts)` | `smtp` | 邮件发送（net/smtp + PLAIN；tls: auto/none/starttls/tls），口令永不入日志 |
 | `host.json.encode/decode` | — | 始终注入 |
 | `host.log(level, msg)` | — | 始终注入；宿主负责脱敏（凭证字段不落日志） |
 | `host.time.now()` | — | 始终注入 |
@@ -233,7 +233,8 @@ install → validate → (test-send) → enable ⇄ disable → upgrade → unin
 - 安装/升级/禁用/卸载全部热生效，不重启进程；
 - 投递任务在入队时绑定 `插件id@version + 配置快照`，保证在途消息可复现；
 - `test-send` / dry-run：用样例消息试发，返回**脱敏后的**原始请求与响应，
-  供调试与配置验收。
+  供调试与配置验收；接收方与真实投递同语义（`target` → 渠道配置 `default_target`，
+  都没有时按 target 定位收件人的插件以失败报告返回）。
 
 **实现状态**：`.heraldplugin`（zip）经 `POST /v1/admin/plugins` 安装/升级
 （同 id 须严格更高版本；zip-slip/符号链接/体积限额全防）；`POST /v1/admin/plugins/{id}/enable|disable`

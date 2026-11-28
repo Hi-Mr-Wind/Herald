@@ -11,7 +11,7 @@ Herald 内核不内置任何渠道。`plugins/` 下的插件与社区插件使�
 | `dingtalk-robot` | 钉钉群机器人 | 1.2.0 | script-js | outbound | 支持加签、卡片与附件降级 |
 | `feishu-robot` | 飞书群机器人 | 1.2.0 | script-js | outbound | 文本/富文本/卡片 |
 | `wecom-robot` | 企业微信群机器人 | 1.1.0 | script-js | outbound | markdown 与图文 |
-| `email` | 邮件 | 1.1.0 | script-js | outbound | SMTP，支持 HTML 与附件 |
+| `email` | 邮件 | 1.1.2 | script-js | outbound | SMTP，支持 HTML 与附件 |
 | `sms-generic` | 通用短信网关 | 1.0.0 | script-js | outbound | 自建网关的签名与模板示例 |
 | `qq-bot` | QQ 机器人 | 1.0.0 | script-js | outbound | QQ 机器人 OpenAPI v2 |
 | `mqtt-generic` | MQTT 通用发布 | 1.0.0 | script-js | outbound | 发布到任意 topic |

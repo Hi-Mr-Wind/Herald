@@ -220,7 +220,7 @@ host.json / host.log / host.time / host.url_encode 始终注入。
 | host.crypto.hmac_sha256_base64(key, s) | crypto | HMAC-SHA256 的 Base64（钉钉/飞书加签用） |
 | host.crypto.sha256 / base64_encode / base64_decode | crypto | 摘要与编解码 |
 | host.render(tpl, data) | render | 模板渲染（函数同 declarative：json / default / lower / upper / trim） |
-| host.smtp.send({server:{host,port,username,password,tls}, from, to, subject, text, html}) | smtp | 发邮件，tls 取 none / starttls / tls |
+| host.smtp.send({server:{host,port,username,password,tls}, from, to, subject, text, html}) | smtp | 发邮件，tls 取 auto / none / starttls / tls |
 | host.json.encode / decode | — | 始终注入，JSON 编解码 |
 | host.log(level, msg) | — | 始终注入，输出自动脱敏 + 截断 |
 | host.time.now() / host.url_encode(s) | — | 始终注入，毫秒时间戳 / URL 编码 |

@@ -132,17 +132,18 @@ curl -X POST http://localhost:8080/v1/admin/llm/test \
   `list_channels` 查真实渠道、`list_nodes` 查节点目录（与系统提示同源）；
   **工具结果只是参考，出口校验才是裁决**（工具说好不算好，Check 不过就是不过）；
 - 生成结果只是起点：画布上可自由修改，**保存即落地**；
-- `send` 节点的 `ch-N` 是占位渠道名（或按绑定路由的渠道生成），请核对后替换为实际渠道 ID。
+- `send` 节点优先使用**真实渠道**（按描述匹配渠道表，其次用绑定路由的渠道），未匹配到才用 `ch-N` 占位；
+  生成完成后请在画布核对，占位渠道在保存时会被渠道存在性校验拦下。
 
 ## 6. 常见问题
 
 - **测试连接报 HTTP 401**：Key 不对或过期——重新创建/粘贴 Key 再测。
 - **生成/测试报 401 Authentication Fails**：检查 key 是否为**平台密码误贴**（应贴 API Keys 页创建的
   `sk-…`，不是登录密码）、`llm_model` 是否为 `deepseek-chat`（DeepSeek 预置）。
-- **生成报 `context deadline exceeded`（生成超时）**：大 DSL / 思考型模型（如 `deepseek-reasoner`）
-  生成耗时长——多等一会儿或换 `deepseek-chat`。超时分布：智能体回路**总预算缺省 180s**
-  （回路内所有请求与工具执行共享），单次请求读超时 `min(剩余预算, 60s)`；
-  后续会加 `llm_timeout_seconds` 设置键自定义总预算。
+- **生成报 `context deadline exceeded` / `Client.Timeout`（生成超时）**：大 DSL / 思考型模型
+  （如 `deepseek-reasoner`）生成耗时长。智能体回路**总预算缺省 300s**（回路内所有请求与工具执行
+  共享），单次请求可用完整剩余预算（不再有 60s 请求级上限）。仍超时就到
+  **设置 → AI 模型 → 生成超时**调大 `llm_timeout_seconds`（如 600），或换更快的模型（如 `deepseek-chat`）。
 - **测试连接报超时（10s）**：Base 不可达（服务没起 / 端口错 / 防火墙）——本地先 `curl` 一下
   `{base_url}/chat/completions` 看通不通；Ollama 确认 `ollama serve` 在跑。
 - **HTTP 404 / model not found**：模型名与服务不匹配——用服务的模型列表核对 `llm_model`

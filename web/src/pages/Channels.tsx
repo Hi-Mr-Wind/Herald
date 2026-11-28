@@ -39,6 +39,12 @@ function configChips(config: Record<string, unknown>): { key: string; text: stri
   return out;
 }
 
+/** 渠道配置里的 default_target（平台级可选键，插件不感知）：非字符串按空处理。 */
+function defaultTargetOf(config: Record<string, unknown> | undefined): string {
+  const v = config?.default_target;
+  return typeof v === 'string' ? v : '';
+}
+
 interface ChannelFormState {
   mode: 'create' | 'edit';
   id: string;
@@ -49,7 +55,17 @@ interface ChannelFormState {
 }
 
 /** 对话框内试发面板：发样例消息并展示脱敏 TestReport。 */
-function TestPanel({ channelId, autoSend }: { channelId: string; autoSend?: boolean }) {
+function TestPanel({
+  channelId,
+  autoSend,
+  defaultTarget,
+}: {
+  channelId: string;
+  autoSend?: boolean;
+  /** 渠道配置的 default_target：target 留空时后端用它兜底，这里只做提示。 */
+  defaultTarget?: string;
+}) {
+  const [target, setTarget] = useState('');
   const [title, setTitle] = useState('Herald 测试消息');
   const [content, setContent] = useState('这是一条 test-send 试发消息，收到即代表渠道配置可用。');
   const [report, setReport] = useState<TestReport | null>(null);
@@ -61,9 +77,13 @@ function TestPanel({ channelId, autoSend }: { channelId: string; autoSend?: bool
     setError('');
     setReport(null);
     try {
+      // target 是接收方（邮箱 / 手机号 / 群 ID / topic…）：留空时后端回落到
+      // 渠道配置的 default_target（POST /v1/admin/channels/{id}/test）。
+      const body: Record<string, unknown> = { payload: { title, content } };
+      if (target.trim() !== '') body.target = target.trim();
       const rep = await api.post<TestReport>(
         '/v1/admin/channels/' + encodeURIComponent(channelId) + '/test',
-        { payload: { title, content } },
+        body,
       );
       setReport(rep);
     } catch (e) {
@@ -71,7 +91,7 @@ function TestPanel({ channelId, autoSend }: { channelId: string; autoSend?: bool
     } finally {
       setTesting(false);
     }
-  }, [channelId, title, content]);
+  }, [channelId, target, title, content]);
 
   // 保存并试发场景：挂载后自动发一次。
   useEffect(() => {
@@ -84,6 +104,18 @@ function TestPanel({ channelId, autoSend }: { channelId: string; autoSend?: bool
     <div className="test-panel">
       <div className="test-panel-title">试发</div>
       <div className="muted">向该渠道发一条样例消息，验证配置是否可用（报告已脱敏）。</div>
+      <label>收件人 / target（可选）</label>
+      <div className="sf-desc">
+        按插件定位接收方：邮箱、手机号、群 ID、MQTT topic 等。
+        {defaultTarget
+          ? `留空则用渠道的默认接收方 ${defaultTarget}。`
+          : '留空则用渠道配置的「默认接收方 default_target」（当前未配置）；邮件/短信这类渠道两者至少要有其一。'}
+      </div>
+      <input
+        value={target}
+        placeholder={defaultTarget || '如 alice@example.com / 13800000000 / 群 ID'}
+        onChange={(e) => setTarget(e.target.value)}
+      />
       <label>title</label>
       <input value={title} onChange={(e) => setTitle(e.target.value)} />
       <label>content</label>
@@ -207,6 +239,17 @@ export default function Channels() {
     const p = plugins.find((x) => x.id === provider);
     return toSchema(p?.config_schema) ?? {};
   };
+
+  /** 设置/清除渠道配置的 default_target（空串即删除该键，避免落库空串）。 */
+  function setDefaultTarget(v: string) {
+    setForm((f) => {
+      if (!f) return f;
+      const config = { ...f.config };
+      if (v.trim() === '') delete config.default_target;
+      else config.default_target = v;
+      return { ...f, config };
+    });
+  }
 
   const pluginOf = (provider: string): PluginInfo | undefined =>
     plugins.find((x) => x.id === provider);
@@ -427,6 +470,22 @@ export default function Channels() {
               onChange={(config) => setForm((f) => (f ? { ...f, config } : f))}
             />
             <div className="sf-sep">
+              <label>接收方（平台级可选键，插件不感知）</label>
+            </div>
+            <div className="sf-field">
+              <label htmlFor="ch-default-target">默认接收方 default_target</label>
+              <div className="sf-desc">
+                消息没带 targets 时投给谁：邮件填邮箱、短信填手机号、QQ 填群
+                openid、MQTT 填 topic。试发不填 target 时也用它兜底；留空则该渠道必须由消息指定接收方。
+              </div>
+              <input
+                id="ch-default-target"
+                value={defaultTargetOf(form.config)}
+                placeholder="如 oncall@example.com（按插件类型填接收方）"
+                onChange={(e) => setDefaultTarget(e.target.value)}
+              />
+            </div>
+            <div className="sf-sep">
               <label>
                 <input
                   type="checkbox"
@@ -440,6 +499,7 @@ export default function Channels() {
               key={form.mode + ':' + autoSeq}
               channelId={form.id}
               autoSend={autoSeq > 0}
+              defaultTarget={defaultTargetOf(form.config)}
             />
             <div className="actions">
               <button onClick={() => setForm(null)}>取消</button>
@@ -468,7 +528,10 @@ export default function Channels() {
             <h2>
               试发渠道 <code>{testFor.id}</code>
             </h2>
-            <TestPanel channelId={testFor.id} />
+            <TestPanel
+              channelId={testFor.id}
+              defaultTarget={defaultTargetOf(testFor.config)}
+            />
             <div className="actions">
               <button onClick={() => setTestFor(null)}>关闭</button>
             </div>

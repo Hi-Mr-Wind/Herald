@@ -363,12 +363,9 @@ func TestAgent_提示词含全量规则知识(t *testing.T) {
 // —— 超时分布与 api_key 防呆 ——
 
 func TestAgent_超时分布契约(t *testing.T) {
-	// 契约：总预算缺省 180s；单请求读超时上限 60s（min(剩余预算, 60s)）。
-	if llmDefaultBudget != 180*time.Second {
-		t.Fatalf("回路总预算缺省 = %v, want 180s", llmDefaultBudget)
-	}
-	if llmRequestTimeout != 60*time.Second {
-		t.Fatalf("单请求读超时上限 = %v, want 60s", llmRequestTimeout)
+	// 契约：总预算缺省 300s；单次请求可用完整剩余预算（不再压 60s 请求级上限）。
+	if llmDefaultBudget != 300*time.Second {
+		t.Fatalf("回路总预算缺省 = %v, want 300s", llmDefaultBudget)
 	}
 	// 多轮共享总预算：预算内 2 轮工具 + 1 轮最终文本正常完成。
 	fake := newFakeAgent(t,

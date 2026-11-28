@@ -506,6 +506,50 @@ func TestOfficialEmail(t *testing.T) {
 			t.Fatalf("期望不可重试失败且带 error，实际 %+v", res)
 		}
 	})
+
+	t.Run("收件人为空：不发信且给出可操作原因", func(t *testing.T) {
+		// 渠道配置齐全但消息没有 targets/target：脚本应直接返回可读失败原因，
+		// 而不是让宿主层抛 "smtp.send: opts.to 不能为空"。
+		fs := startFakeSMTP(t)
+		defer fs.close()
+		host, port := fs.hostPort(t)
+		cfg := fmt.Sprintf(`{"host":%q,"port":%d,"from":"bot@example.com","tls":"none","default_target":"oncall@example.com"}`, host, port)
+		msg := &core.Message{Payload: map[string]any{"text": "x"}}
+		res := mustSend(t, p, msg, cfg)
+		if res.OK || res.Retryable {
+			t.Fatalf("期望不可重试失败，实际 %+v", res)
+		}
+		for _, want := range []string{"收件人为空", "default_target"} {
+			if !strings.Contains(res.Error, want) {
+				t.Fatalf("失败原因应含 %q，实际 %q", want, res.Error)
+			}
+		}
+		if tr := fs.transcript(); tr != "" {
+			t.Fatalf("收件人为空时不应连接 SMTP，实际记录:\n%s", tr)
+		}
+	})
+
+	t.Run("tls 缺省 auto：明文端口不降级，报 STARTTLS 并带提示", func(t *testing.T) {
+		// 不写 tls → send.js 兜底 auto；假服务器未宣告 STARTTLS，
+		// 必须失败而不是退回明文（这条守住"auto 绝不降级"）。
+		fs := startFakeSMTP(t)
+		defer fs.close()
+		host, port := fs.hostPort(t)
+		cfg := fmt.Sprintf(`{"host":%q,"port":%d,"from":"bot@example.com"}`, host, port)
+		msg := &core.Message{
+			Targets: []core.Target{{Kind: "email", ID: "alice@example.com"}},
+			Payload: map[string]any{"text": "x"},
+		}
+		res := mustSend(t, p, msg, cfg)
+		if res.OK {
+			t.Fatal("服务端不支持 STARTTLS 时不应发送成功（不得降级明文）")
+		}
+		for _, want := range []string{"STARTTLS", "server.tls=auto"} {
+			if !strings.Contains(res.Error, want) {
+				t.Fatalf("失败原因应含 %q，实际 %q", want, res.Error)
+			}
+		}
+	})
 }
 
 // ---------------------------------------------------------------------------

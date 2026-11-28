@@ -8,11 +8,24 @@
 //     + card.image <img> + card.link 按钮行 + attachments <a> 链接列表；
 //   - text/plain 回退 = payload.text -> content/title + 链接罗列（card.link 与附件）；
 //   - 附件取 msg.attachments（信封字段）优先，回退 payload.attachments（引用数组）；
-//   - 收件人 = msg.targets（预留，多收件人）-> msg.target（当前脚本边界只注入首个接收方）。
+//   - 收件人 = msg.targets（多收件人）-> msg.target（当前脚本边界只注入首个接收方）；
+//     渠道配置的 default_target 由引擎/试发兜底成 msg.target，脚本只看消息。
 function send(msg, cfg, host) {
-    var to = (msg.targets || []).map(function (t) { return t.id; });
+    var to = (msg.targets || []).map(function (t) { return (t && t.id) || ""; });
     if (to.length === 0 && msg.target) {
         to = [msg.target];
+    }
+    to = to.filter(function (addr) { return String(addr).trim() !== ""; });
+    if (to.length === 0) {
+        // 收件人只来自消息（渠道配置不提供）：给出可操作的原因，别让管理台
+        // 只看到宿主层的 "opts.to 不能为空"。
+        return {
+            ok: false,
+            retryable: false,
+            error: "收件人为空：email 渠道需要消息 target（收件人邮箱）。" +
+                "试发时填「收件人 / target」，或在渠道配置里设 default_target；" +
+                "正式发送请在消息 targets 里指定收件人。"
+        };
     }
     var p = msg.payload || {};
     var card = p.card || {};
@@ -60,8 +73,9 @@ function send(msg, cfg, host) {
                 port: cfg.port,
                 username: cfg.username,
                 password: cfg.password,
-                // schema 的 default 仅是表单提示，这里兜底保证缺省 starttls。
-                tls: cfg.tls || "starttls"
+                // schema 的 default 仅是表单提示，这里兜底 auto：465 自动走隐式 TLS，
+                // 其余端口走 STARTTLS（端口与 tls 不匹配是这类渠道最常见的错误）。
+                tls: cfg.tls || "auto"
             },
             from: cfg.from,
             to: to,

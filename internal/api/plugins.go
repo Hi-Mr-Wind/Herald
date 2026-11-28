@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/hi-mr-wind/herald/internal/core"
@@ -188,8 +189,13 @@ func (s *Server) handleTestChannel(w http.ResponseWriter, r *http.Request) {
 		Priority:  core.PriorityNormal,
 		CreatedAt: time.Now(),
 	}
-	if req.Target != "" {
-		msg.Targets = []core.Target{{Kind: "raw", ID: req.Target}}
+	// 接收方：显式 target 优先，缺省回落到渠道配置的 default_target
+	// （docs/api.md POST /v1/admin/channels/{id}/test；与入队同语义）。
+	// 邮件/短信等按 target 定位收件人的渠道，靠它把"渠道 = 固定接收方"跑通。
+	if target := strings.TrimSpace(req.Target); target != "" {
+		msg.Targets = []core.Target{{Kind: "raw", ID: target}}
+	} else if target := core.DefaultTargetFromConfig(ch.Config); target != "" {
+		msg.Targets = []core.Target{{Kind: "raw", ID: target}}
 	}
 	report, err := plugin.TestProvider(r.Context(), p, msg, ch.Config)
 	if err != nil {

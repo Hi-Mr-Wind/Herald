@@ -292,7 +292,7 @@ func (e *Enqueuer) Enqueue(ctx context.Context, req EnqueueRequest) (store.Enque
 			ProviderID:     ch.ProviderID,
 			PluginVersion:  p.Version(),
 			ConfigSnapshot: ch.Config,
-			Target:         resolveTarget(req.Targets, ch.Config),
+			Target:         core.ResolveTarget(req.Targets, ch.Config),
 			Seq:            seq,
 			Status:         status,
 			MaxAttempts:    e.maxAttempts(),
@@ -661,25 +661,10 @@ func (e *Enqueuer) DryRun(ctx context.Context, req EnqueueRequest) (*DryRunPrevi
 			return nil, fmt.Errorf("engine: 渠道 %q 不存在", cid)
 		}
 		out.Channels = append(out.Channels, DryChannel{ID: ch.ID, ProviderID: ch.ProviderID,
-			Target: resolveTarget(req.Targets, ch.Config)})
+			Target: core.ResolveTarget(req.Targets, ch.Config)})
 	}
 	if strat.Type == core.StrategyWeighted || strat.Type == core.StrategyCanary {
 		out.Notes = append(out.Notes, "选择类策略含随机性：dry-run 的选中结果仅供预览，实际每次入队独立抽取")
 	}
 	return out, nil
-}
-
-// resolveTarget：消息级目标优先，否则取渠道配置的 default_target。
-func resolveTarget(targets []core.Target, cfg json.RawMessage) string {
-	if len(targets) > 0 && targets[0].ID != "" {
-		return targets[0].ID
-	}
-	var m map[string]any
-	if err := json.Unmarshal(cfg, &m); err != nil {
-		return ""
-	}
-	if s, ok := m["default_target"].(string); ok {
-		return s
-	}
-	return ""
 }

@@ -96,6 +96,8 @@ response:
 
 平台对 schema 只做**轻量**校验：`required` 必填键存在、声明过的键做基础类型匹配（`string`/`number`/`bool`/`object`/`array`）；未声明的键放行。校验失败不允许保存渠道，错误形如 `缺少必填字段 endpoint`、`字段 port 类型不符：期望 number，实际 string`。
 
+**平台级可选键**（不进 schema、插件不感知）：`default_target`（消息没带 `targets` 时的接收方）、`rate_per_sec`/`rate_burst`（限流）、`breaker_failures`/`breaker_cooldown_s`（熔断），见[完整 API 参考的渠道章节](/api/reference)。按 `msg.target` 定位接收方的插件（邮件/短信/QQ/MQTT…）应让用户在渠道里填 `default_target`——「渠道 = 固定接收方」与渠道试发都靠它兜底。
+
 ## 第 2 步：script-js 契约
 
 `plugin.yaml` 改 `runtime: script-js`、`entry: send.js`，并在 `permissions` 声明要用的能力。
@@ -149,7 +151,7 @@ return { ok: false, retryable: false, error: "鉴权失败" };   // 失败且不
 | `host.http.get/post/put/del/request(url, opts)` | `http` | 碰网络的唯一出口；`opts` 支持 `headers`/`json`/`body`/`timeoutMs`，返回 `{status, text, json, headers}` |
 | `host.crypto.hmac_sha256(key, s)` · `hmac_sha256_base64` · `sha256` · `base64_encode` · `base64_decode` | `crypto` | 签名在宿主算，脚本不自带密码学 |
 | `host.render(tpl, data)` | `render` | 内核模板引擎（函数同 declarative） |
-| `host.smtp.send({server:{host,port,username,password,tls}, from, to, subject, text, html})` | `smtp` | 发邮件，`tls: none/starttls/tls` |
+| `host.smtp.send({server:{host,port,username,password,tls}, from, to, subject, text, html})` | `smtp` | 发邮件，`tls: auto/none/starttls/tls`（`auto` 按端口推断） |
 | `host.mqtt.publish({host, port, client_id, username, password, tls, topic, payload, qos, retain})` | `mqtt` | 发布（QoS 0/1），成功以 PUBACK 到达为准 |
 | `host.url_encode(s)` | 始终注入 | URL 百分号编码，签名串拼接常用 |
 | `host.json.encode/decode` · `host.log(level, msg)` · `host.time.now()` | 始终注入 | `log` 由宿主脱敏；`time.now()` 返回 RFC3339 串 |
@@ -198,11 +200,11 @@ envelope:
 
 1. **放进开发目录**：`plugins/<id>/`（目录名必须等于 `plugin.yaml` 的 `id`），**重启服务**加载——目录加载只在启动时扫描（默认 `./plugins`，可用 `HERALD_PLUGINS_DIR` 改）；
 2. **建渠道**：管理台「渠道 → 新建（选你的插件）→ 保存」，或 `POST /v1/admin/channels`；
-3. **试发**：`POST /v1/admin/channels/{id}/test`，返回脱敏报告（方法 / URL / 凭证头打码 `***` / body 与响应各 ≤2KB），配错字段一眼可见；再发真消息时用 `POST /v1/notify`（`route_id` + `payload`），然后 `GET /v1/messages/{id}` 看 `deliveries` 里每次尝试的错误；
+3. **试发**：`POST /v1/admin/channels/{id}/test`，返回脱敏报告（方法 / URL / 凭证头打码 `***` / body 与响应各 ≤2KB），配错字段一眼可见；接收方与真实投递同语义：请求体 `target` → 渠道 `default_target`，两者都没有时按 target 定位收件人的插件会在 `error` 里说明；再发真消息时用 `POST /v1/notify`（`route_id` + `payload`），然后 `GET /v1/messages/{id}` 看 `deliveries` 里每次尝试的错误；
 4. **改完再来**：开发目录改文件需重启；走安装接口的包改了版本重装即热生效。
 
 ```bash
-# 试发：target 是接收方，payload 不传时默认 title/content 两条样例
+# 试发：target 是接收方（缺省用渠道 default_target），payload 不传时默认 title/content 两条样例
 curl -sS -X POST "$BASE/v1/admin/channels/ch-mine/test" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"target":"13800000000","payload":{"title":"测试","content":"收到即成功"}}'

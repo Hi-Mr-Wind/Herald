@@ -41,6 +41,17 @@ export default function AIGenerateDialog({
   // 生成过程时间线：规则引擎的步骤 / LLM 的轮次、思考、工具与校验结果。
   const [events, setEvents] = useState<GenerateProgressEvent[]>([]);
   const listRef = useRef<HTMLDivElement | null>(null);
+  // 生成中的请求控制器：取消/关闭弹层时中断等待（长预算下不必干等 5 分钟）。
+  const abortRef = useRef<AbortController | null>(null);
+
+  // 关闭弹层（同时中断进行中的生成请求）。
+  function close() {
+    abortRef.current?.abort();
+    onClose();
+  }
+
+  // 组件卸载时兜底中断，避免关闭后仍在后台生成并回填画布。
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   // 打开弹层即查 LLM 配置状态（未配置 → 开关禁用并提示；已配置 → 默认启用模型生成）。
   useEffect(() => {
@@ -71,11 +82,15 @@ export default function AIGenerateDialog({
       route_id: routeId,
       use_llm: useLLM && (llm?.configured ?? false),
     };
+    const ac = new AbortController();
+    abortRef.current = ac;
     try {
       let res: GenerateResult;
       try {
-        res = await generateWorkflowStream(req, (ev) => setEvents((xs) => [...xs, ev]));
+        res = await generateWorkflowStream(req, (ev) => setEvents((xs) => [...xs, ev]), ac.signal);
       } catch (e) {
+        // 用户取消/关闭弹层：静默结束，不当成生成失败。
+        if (e instanceof DOMException && e.name === 'AbortError') return;
         // 旧服务端没有流式端点（404/405）→ 静默回退同步生成，功能不丢。
         if (e instanceof ApiError && (e.status === 404 || e.status === 405)) {
           setEvents([
@@ -91,16 +106,19 @@ export default function AIGenerateDialog({
       }
       onApply(res, mode);
     } catch (e) {
-      setErr('生成失败: ' + (e instanceof Error ? e.message : String(e)));
+      if (!(e instanceof DOMException && e.name === 'AbortError')) {
+        setErr('生成失败: ' + (e instanceof Error ? e.message : String(e)));
+      }
     } finally {
-      setBusy(false);
+      if (abortRef.current === ac) abortRef.current = null;
+      if (!ac.signal.aborted) setBusy(false);
     }
   }
 
   const llmReady = llm?.configured ?? false;
 
   return (
-    <div className="dialog-backdrop" onClick={onClose}>
+    <div className="dialog-backdrop" onClick={close}>
       <div className="dialog ai-dialog" onClick={(e) => e.stopPropagation()}>
         <h2>AI 生成工作流</h2>
         {/* 顶部模式徽标：真实反映本次生成走哪条通路（配置 + 开关共同决定）。 */}
@@ -171,7 +189,7 @@ export default function AIGenerateDialog({
             </div>
           ) : (
             <div className="hint">
-              未配置大模型——在 <Link to="/settings" onClick={onClose}>设置 → AI 模型</Link>{' '}
+              未配置大模型——在 <Link to="/settings" onClick={close}>设置 → AI 模型</Link>{' '}
               接入后可用；当前由 12 条意图规则生成。
             </div>
           )}
@@ -209,7 +227,7 @@ export default function AIGenerateDialog({
           </div>
         </div>
         <div className="actions">
-          <button type="button" onClick={onClose}>
+          <button type="button" onClick={close}>
             取消
           </button>
           <button

@@ -37,7 +37,7 @@ description: 描述需求，规则模板或 LLM 产出工作流 DSL，经校验�
 | Ollama（本地） | `http://127.0.0.1:11434/v1` | `qwen2.5:14b` | 不需要 |
 | OpenAI 兼容自定义 | 自填（一般含 `/v1`） | 自填 | 视服务而定 |
 
-配置落在三个设置键上：`llm_base_url`、`llm_model`、`llm_api_key`；生成回路的总预算另由 `llm_timeout_seconds` 控制（缺省 180 秒，可通过设置接口调整）。
+配置落在三个设置键上：`llm_base_url`、`llm_model`、`llm_api_key`；生成回路的总预算另由 `llm_timeout_seconds` 控制（缺省 300 秒，可通过设置接口调整；单次请求可用完整剩余预算）。
 
 ## 三个供应商
 
@@ -176,7 +176,7 @@ curl -s -X POST "$BASE/v1/admin/llm/test" \
 
 常见失败与处理：
 
-- **`context deadline exceeded`**：生成超时。回路总预算缺省 180 秒，单次请求读超时取 `min(剩余预算, 60s)`；换更快的模型，或调大 `llm_timeout_seconds`（秒）。
+- **`context deadline exceeded` / `Client.Timeout`**：生成超时。回路总预算缺省 300 秒，单次请求可用完整剩余预算（不再有 60s 请求级上限）；换更快的模型，或到「设置 → AI 模型 → 生成超时」调大 `llm_timeout_seconds`（秒，如 600）。
 - **HTTP 401**：Key 错或过期。确认贴的是 API Keys 页创建的 `sk-…`，不是登录密码。
 - **HTTP 404 / model not found**：模型名与服务不匹配。用服务的模型列表核对，Ollama 用 `ollama list`。
 - **测试连接超时（10 秒）**：Base 不可达。先 `curl {base_url}/chat/completions` 确认服务在跑、端口对、防火墙放行。

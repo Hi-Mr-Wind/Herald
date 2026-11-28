@@ -104,7 +104,7 @@ HERALD_API_KEY=pk_xxxxxxxxxxxxxxxx \
 | `notify_send` | `route_id`, `payload`, `idempotency_key?`, `format?`, `metadata?`, `attachments?`, `params?`, `targets?`, `priority?`, `ttl?`, `schedule_at?`, **`dry_run?`（缺省 true）** | `POST /v1/notify` | **注意：缺省 `dry_run=true` 只预览零写入**；显式 `dry_run=false` 才真实发送（不可撤销），且内嵌 dry_run 预检先行，预检失败即中止 |
 | `route_apply` | `id`, `name`, `channel_ids`, `strategy?`, `workflow?`, `enabled?`, `dry_run?` | `POST /v1/admin/workflow/validate`（workflow 非空先校验，400 原文透传）→ `GET` 现状 → `POST/PUT /v1/admin/routes` | **注意：修改路由立即影响后续投递**；`dry_run=true` 只校验+预览不落库 |
 | `channel_apply` | `id`, `provider_id`, `name`, `config`, `enabled?`, `dry_run?` | `GET` 现状 → `POST/PUT /v1/admin/channels` | **注意：修改渠道立即影响投递与试发**；`config` 含凭证（不回显）；`dry_run=true` 只预览不落库 |
-| `channel_test` | `id`, `target?`, `payload?` | `POST /v1/admin/channels/{id}/test` | **注意：真实试发**一条测试消息（不可撤销），返回脱敏报告 |
+| `channel_test` | `id`, `target?`, `payload?` | `POST /v1/admin/channels/{id}/test` | **注意：真实试发**一条测试消息（不可撤销），返回脱敏报告；`target` 缺省用渠道 `default_target` |
 | `plugin_install` | `url`, `plugin_id?` | `POST /v1/admin/market/resolve`（识别，不落库）→ `POST /v1/admin/market/sources` + `POST /v1/admin/market/sources/{id}/install` | **注意：登记市场源并安装插件代码**，只用可信仓库；`plugin_id` 可省略（单插件仓库自动选择） |
 | `plugin_upload` | — | — | **未实现（占位）**：`.heraldplugin` 二进制包不适合文本协议上传，请用管理台（`/admin` → 插件）上传安装 |
 | `message_replay` | `id` | `POST /v1/messages/{id}/replay` | **注意：真实重发**死信（不可撤销），返回 `replayed` 数量 |

@@ -1,10 +1,12 @@
 package gen
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -168,7 +170,29 @@ func TestLLM_超时返回错误(t *testing.T) {
 	if !errors.Is(err, ErrLLM) {
 		t.Fatalf("错误应为 ErrLLM 包装: %v", err)
 	}
+	if !strings.Contains(err.Error(), "模型请求超时") {
+		t.Fatalf("超时错误应给出可操作提示: %v", err)
+	}
 }
+
+// isTimeoutErr 覆盖 ctx deadline 与 http.Client.Timeout 两种形态。
+func TestIsTimeoutErr(t *testing.T) {
+	if !isTimeoutErr(context.DeadlineExceeded) {
+		t.Fatal("ctx deadline 应判定为超时")
+	}
+	if !isTimeoutErr(&url.Error{Op: "Post", URL: "http://x", Err: timeoutErr{}}) {
+		t.Fatal("url.Error Timeout 应判定为超时")
+	}
+	if isTimeoutErr(errors.New("connection refused")) {
+		t.Fatal("普通错误不应判定为超时")
+	}
+}
+
+// timeoutErr 是 net.Error 超时形态的最小实现。
+type timeoutErr struct{}
+
+func (timeoutErr) Error() string { return "i/o timeout" }
+func (timeoutErr) Timeout() bool { return true }
 
 func TestLLM_HTTP错误返回错误(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

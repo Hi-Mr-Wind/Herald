@@ -923,7 +923,9 @@ curl.exe -sS -X POST $BASE/v1/admin/channels/ch-demo/test \
 ```
 
 **注意事项**：本端点会**真实发出**一条消息（不可撤销）；`ok:false` 是"试发失败"的正常报告（200），
-HTTP 500 只在平台自身出错时出现。
+HTTP 500 只在平台自身出错时出现。接收方与真实投递同语义：请求体 `target` → 渠道配置 `default_target`；
+两者都没有时，按 target 定位收件人的插件（邮件 / 短信 / QQ 等）会在 `error` 里说明原因（例如
+`收件人为空：email 渠道需要消息 target（收件人邮箱）`）。
 
 <a id="get-channel-health"></a>
 #### GET /v1/admin/channels/{id}/health

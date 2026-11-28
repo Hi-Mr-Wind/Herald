@@ -367,8 +367,8 @@ export default function Settings() {
   // —— AI 模型（llm_base_url / llm_api_key / llm_model）——
   const [llmBase, setLlmBase] = useState('');
   const [llmModel, setLlmModel] = useState('');
-  const [llmTimeout, setLlmTimeout] = useState('180');
-  const [llmSavedTimeout, setLlmSavedTimeout] = useState('180');
+  const [llmTimeout, setLlmTimeout] = useState('300');
+  const [llmSavedTimeout, setLlmSavedTimeout] = useState('300');
   const [llmKeyInput, setLlmKeyInput] = useState(''); // 新 Key 输入（不回显已保存 Key）
   const [llmKeyClear, setLlmKeyClear] = useState(false); // 显式清除已保存 Key（保存生效）
   const [llmKeyMasked, setLlmKeyMasked] = useState(''); // 已保存 Key 打码形态（****+末4位）
@@ -390,7 +390,7 @@ export default function Settings() {
       let llmBaseV = '';
       let llmModelV = '';
       let llmKeyV = '';
-      let llmTimeoutV = '180';
+      let llmTimeoutV = '300';
       for (const s of data.settings ?? []) {
         if (!s) continue;
         if (s.key in merged) {
@@ -404,7 +404,7 @@ export default function Settings() {
         } else if (s.key === LLM_KEY_SECRET) {
           llmKeyV = String(s.value ?? '');
         } else if (s.key === LLM_KEY_TIMEOUT) {
-          llmTimeoutV = String(s.value ?? '').trim() || '180';
+          llmTimeoutV = String(s.value ?? '').trim() || '300';
         }
       }
       setValues(merged);
@@ -539,13 +539,13 @@ export default function Settings() {
   async function saveLLM() {
     const base = llmBase.trim();
     const model = llmModel.trim();
-    const timeout = llmTimeout.trim() || '180';
+    const timeout = llmTimeout.trim() || '300';
     if (base !== '' && !/^https?:\/\//i.test(base)) {
       setLlmMsg({ kind: 'bad', text: 'Base URL 需以 http:// 或 https:// 开头' });
       return;
     }
     if (!/^\d+$/.test(timeout)) {
-      setLlmMsg({ kind: 'bad', text: '生成超时需为整数秒（0=用内置缺省 180）' });
+      setLlmMsg({ kind: 'bad', text: '生成超时需为整数秒（0=用内置缺省 300）' });
       return;
     }
     setLlmSaving(true);
@@ -957,7 +957,7 @@ export default function Settings() {
               <div className="set-head">
                 <label htmlFor="set-llm-timeout">生成超时（秒）</label>
               </div>
-              <div className="set-desc">智能体回路总预算；复杂编排或思考型模型调大（0=用内置缺省 180）。</div>
+              <div className="set-desc">智能体回路总预算；复杂编排或思考型模型调大（0=用内置缺省 300）。</div>
               <input
                 id="set-llm-timeout"
                 type="number"

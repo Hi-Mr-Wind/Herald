@@ -61,7 +61,7 @@ const (
 	SettingLLMAPIKey = "llm_api_key"
 	// SettingLLMModel 模型名（如 gpt-4o-mini）。
 	SettingLLMModel = "llm_model"
-	// SettingLLMTimeoutSeconds LLM 生成回路总预算（秒，缺省 180，0=用内置缺省）。
+	// SettingLLMTimeoutSeconds LLM 生成回路总预算（秒，缺省 300，0=用内置缺省）。
 	SettingLLMTimeoutSeconds = "llm_timeout_seconds"
 )
 
@@ -106,7 +106,7 @@ func DefaultSettings() []store.Setting {
 		{Key: SettingLLMBaseURL, Value: ""},
 		{Key: SettingLLMAPIKey, Value: ""},
 		{Key: SettingLLMModel, Value: ""},
-		{Key: SettingLLMTimeoutSeconds, Value: "180"},
+		{Key: SettingLLMTimeoutSeconds, Value: "300"},
 	}
 }
 
@@ -239,7 +239,7 @@ func normalizeSetting(key, value string) (string, error) {
 	case SettingLLMTimeoutSeconds:
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 0 {
-			return "", fmt.Errorf("设置 %s 需为非负整数（0=用内置缺省 180 秒）", key)
+			return "", fmt.Errorf("设置 %s 需为非负整数（0=用内置缺省 300 秒）", key)
 		}
 		return strconv.Itoa(n), nil
 	}

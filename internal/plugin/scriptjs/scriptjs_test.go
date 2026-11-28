@@ -568,3 +568,117 @@ func (s *fakeSMTP) handle(c net.Conn) {
 		}
 	}
 }
+
+// ---------------------------------------------------------------------------
+// 9. smtp 传输加密（tls: auto）：按端口推断，端口与模式不匹配时错误自带提示。
+// ---------------------------------------------------------------------------
+
+// TestSMTPModePlan auto 按端口推断；显式模式不被端口覆盖。
+func TestSMTPModePlan(t *testing.T) {
+	cases := []struct {
+		name         string
+		mode         string
+		port         int
+		wantImplicit bool
+		wantStartTLS bool
+	}{
+		{"缺省(空)465→隐式TLS", "", 465, true, false},
+		{"auto 465→隐式TLS", "auto", 465, true, false},
+		{"auto 994→隐式TLS", "auto", 994, true, false},
+		{"auto 587→STARTTLS", "auto", 587, false, true},
+		{"auto 25→STARTTLS", "auto", 25, false, true},
+		{"显式 starttls 不因端口改判", "starttls", 465, false, true},
+		{"显式 tls 不因端口改判", "tls", 587, true, false},
+		{"none 明文", "none", 465, false, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			implicit, startTLS := smtpModePlan(tc.mode, tc.port)
+			if implicit != tc.wantImplicit || startTLS != tc.wantStartTLS {
+				t.Fatalf("smtpModePlan(%q,%d) = (implicit=%v, starttls=%v)，期望 (%v,%v)",
+					tc.mode, tc.port, implicit, startTLS, tc.wantImplicit, tc.wantStartTLS)
+			}
+		})
+	}
+}
+
+// TestSMTPModeHint 错误提示点名"该改成什么"：465 配 starttls 与 587 配 tls 各有专指。
+func TestSMTPModeHint(t *testing.T) {
+	cases := []struct {
+		name string
+		mode string
+		port int
+		want []string
+	}{
+		{"465 配 starttls 提示改 tls/auto", "starttls", 465, []string{"465", "隐式 TLS", "tls 或 auto", "starttls"}},
+		{"587 配 tls 提示改 starttls/auto", "tls", 587, []string{"587", "starttls 或 auto"}},
+		{"其它端口给通用映射", "auto", 2525, []string{"server.tls=auto", "465 用 tls", "587/25 用 starttls"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := smtpModeHint(tc.mode, tc.port)
+			for _, want := range tc.want {
+				if !strings.Contains(got, want) {
+					t.Fatalf("提示应含 %q，实际 %q", want, got)
+				}
+			}
+		})
+	}
+}
+
+// TestSMTPDialGreetingEOFHint 问候（220）前被断开——465 配 starttls 的典型症状——
+// 错误里必须能看出端口与当前模式，否则用户只能看到一句 "建立会话: EOF"。
+func TestSMTPDialGreetingEOFHint(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			// 不发 220 直接关：模拟"服务端在 TLS 握手上等，收不到 ClientHello 就断开"。
+			_ = conn.Close()
+		}
+	}()
+	host, portStr, err := net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(portStr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = smtpDial("starttls", host, port)
+	if err == nil {
+		t.Fatal("问候前断开应报错")
+	}
+	for _, want := range []string{"建立会话", "server.tls=starttls"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("错误应含 %q，实际 %q", want, err)
+		}
+	}
+}
+
+// TestSMTPAuto不降级明文 端口是明文 SMTP 且服务端未宣告 STARTTLS 时，
+// auto 必须报错而不是退回明文（否则凭证/正文会裸奔）。
+func TestSMTPAuto不降级明文(t *testing.T) {
+	fs := startFakeSMTP(t)
+	defer fs.close()
+	host, portStr, err := net.SplitHostPort(fs.addr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(portStr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := smtpDial("auto", host, port); err == nil {
+		t.Fatal("服务端不支持 STARTTLS 时 auto 不应成功（不得降级明文）")
+	} else if !strings.Contains(err.Error(), "STARTTLS") {
+		t.Fatalf("错误应指向 STARTTLS，实际 %q", err)
+	}
+}

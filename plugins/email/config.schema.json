@@ -12,7 +12,7 @@
     "port": {
       "type": "number",
       "title": "端口",
-      "description": "SMTP 端口，如 25/465/587。"
+      "description": "SMTP 端口：465 为隐式 TLS（tls 设 tls 或 auto），587/25 为明文 + STARTTLS（starttls 或 auto）。"
     },
     "username": {
       "type": "string",
@@ -33,9 +33,9 @@
     "tls": {
       "type": "string",
       "title": "TLS 模式",
-      "description": "传输加密方式：none 明文 / starttls 升级加密 / tls 隐式 TLS。默认 starttls。",
-      "enum": ["none", "starttls", "tls"],
-      "default": "starttls"
+      "description": "传输加密：auto 按端口推断（465/994 隐式 TLS，其余 STARTTLS，绝不降级明文）/ none 明文 / starttls 强制 STARTTLS / tls 隐式 TLS。默认 auto。",
+      "enum": ["auto", "none", "starttls", "tls"],
+      "default": "auto"
     }
   }
 }

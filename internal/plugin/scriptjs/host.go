@@ -445,8 +445,8 @@ func (h *hostEnv) render(call goja.FunctionCall) goja.Value {
 
 // ---------------------------------------------------------------------------
 // host.smtp.send：邮件发送（caps.SMTP）。用标准库 net/smtp（PLAIN auth，
-// starttls/tls 按 server.tls 字段）。全部收件人送达 → true；失败抛错。
-// opts: {server:{host,port,username,password,tls:"none|starttls|tls"},
+// 传输加密由 server.tls 决定：auto|none|starttls|tls）。全部收件人送达 → true；失败抛错。
+// opts: {server:{host,port,username,password,tls:"auto|none|starttls|tls"},
 //
 //	from, to:[], cc:[], subject, text, html}
 // ---------------------------------------------------------------------------
@@ -467,9 +467,9 @@ func (h *hostEnv) smtpSend(call goja.FunctionCall) goja.Value {
 	password := h.mustString(srv, "password", "smtp.send: opts.server.password")
 	mode := strings.ToLower(h.mustString(srv, "tls", "smtp.send: opts.server.tls"))
 	switch mode {
-	case "", "none", "starttls", "tls":
+	case "", "auto", "none", "starttls", "tls":
 	default:
-		h.throwType("smtp.send: opts.server.tls 只能是 none|starttls|tls，实际 %q", mode)
+		h.throwType("smtp.send: opts.server.tls 只能是 auto|none|starttls|tls，实际 %q", mode)
 	}
 
 	from := h.mustString(m, "from", "smtp.send: opts.from")
@@ -595,35 +595,77 @@ func (h *hostEnv) mustStringList(m map[string]any, key string) []string {
 	return out
 }
 
-// smtpDial 建立 SMTP 会话；mode 为 starttls/tls 时启用对应加密。
+// smtpDial 建立 SMTP 会话；加密方式见 smtpModePlan（auto 按端口推断）。
 func smtpDial(mode, server string, port int) (*smtp.Client, error) {
 	addr := net.JoinHostPort(server, strconv.Itoa(port))
 	tlsCfg := &tls.Config{ServerName: server, MinVersion: tls.VersionTLS12}
+	implicitTLS, startTLS := smtpModePlan(mode, port)
 
 	var (
 		conn net.Conn
 		err  error
 	)
-	if mode == "tls" {
+	if implicitTLS {
 		conn, err = tls.Dial("tcp", addr, tlsCfg)
 	} else {
 		conn, err = net.Dial("tcp", addr)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("smtp: 连接 %s: %w", addr, err)
+		return nil, fmt.Errorf("smtp: 连接 %s: %w%s", addr, err, smtpModeHint(mode, port))
 	}
 	c, err := smtp.NewClient(conn, server)
 	if err != nil {
 		_ = conn.Close()
-		return nil, fmt.Errorf("smtp: 建立会话: %w", err)
+		return nil, fmt.Errorf("smtp: 建立会话 %s: %w%s", addr, err, smtpModeHint(mode, port))
 	}
-	if mode == "starttls" {
+	if startTLS {
 		if err := c.StartTLS(tlsCfg); err != nil {
 			_ = c.Close()
-			return nil, fmt.Errorf("smtp: STARTTLS: %w", err)
+			return nil, fmt.Errorf("smtp: STARTTLS: %w%s", err, smtpModeHint(mode, port))
 		}
 	}
 	return c, nil
+}
+
+// smtpModePlan 把 server.tls 解析成两步动作：是否先隐式 TLS、之后是否 STARTTLS。
+// auto（以及缺省）按端口推断：465/994 是隐式 TLS（SMTPS），其余端口明文连接后
+// 强制 STARTTLS——auto 永不降级明文，服务端不支持 STARTTLS 就报错，
+// 明文必须由调用方显式选 none。
+func smtpModePlan(mode string, port int) (implicitTLS, startTLS bool) {
+	switch mode {
+	case "tls":
+		return true, false
+	case "none":
+		return false, false
+	case "starttls":
+		return false, true
+	default: // "" 与 auto
+		if isImplicitTLSPort(port) {
+			return true, false
+		}
+		return false, true
+	}
+}
+
+// isImplicitTLSPort 判断端口是否为隐式 TLS（SMTPS）常用端口。
+func isImplicitTLSPort(port int) bool {
+	return port == 465 || port == 994
+}
+
+// smtpModeHint 给「端口与 TLS 模式不匹配」这类最常见失败附加排查提示。
+// 定位成功时不会调用，所以这里只输出当前取值与常见映射。
+func smtpModeHint(mode string, port int) string {
+	label := mode
+	if label == "" {
+		label = "auto"
+	}
+	if isImplicitTLSPort(port) && label != "tls" && label != "auto" {
+		return fmt.Sprintf("（端口 %d 是隐式 TLS：请把 server.tls 设为 tls 或 auto，当前 %s）", port, label)
+	}
+	if !isImplicitTLSPort(port) && label == "tls" {
+		return fmt.Sprintf("（端口 %d 通常是明文+STARTTLS：请把 server.tls 设为 starttls 或 auto，当前 tls）", port)
+	}
+	return fmt.Sprintf("（当前 server.tls=%s、端口 %d；465 用 tls 隐式 TLS，587/25 用 starttls，不确定用 auto）", label, port)
 }
 
 // buildMailMessage 构造邮件体（RFC 5322 头 + MIME 正文）。

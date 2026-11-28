@@ -189,6 +189,8 @@ host.smtp.send({
 }); // 全部收件人送达返回 true，失败抛错
 ```
 
+`server.tls` 取 `auto` / `none` / `starttls` / `tls`（缺省 `auto`）：`auto` 按端口推断——465/994 隐式 TLS，其余端口明文连接后强制 STARTTLS，绝不降级明文；服务端不支持 STARTTLS 或端口与模式不匹配时抛错，错误文本会带上排查提示（如「端口 465 是隐式 TLS：请把 server.tls 设为 tls 或 auto」）。
+
 ### `host.mqtt.publish`（`permissions.mqtt: true`）
 
 ```js

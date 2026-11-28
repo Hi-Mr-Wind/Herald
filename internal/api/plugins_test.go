@@ -2,12 +2,19 @@ package api_test
 
 import (
 	"archive/zip"
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
+	"io/fs"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -254,5 +261,311 @@ func TestPlugin_卸载与渠道试发(t *testing.T) {
 	r3.Body.Close()
 	if r3.StatusCode != http.StatusNoContent {
 		t.Fatalf("卸载应 204: %d", r3.StatusCode)
+	}
+}
+
+// TestChannelTest_缺省用渠道default_target 试发接收方：显式 target 优先，
+// 缺省回落到渠道配置的 default_target（docs/api.md）。
+// 邮件/短信等按 target 定位收件人的渠道靠它把"渠道 = 固定接收方"跑通——
+// 否则管理台试发只能拿到宿主层的 "opts.to 不能为空"。
+func TestChannelTest_缺省用渠道default_target(t *testing.T) {
+	h, receiver := newPluginHarness(t)
+	installZip(t, h, makePluginZip(t, "demo-push", "1.0.0", map[string]string{
+		// body 回显 msg.target，用来断言试发时实际注入的接收方。
+		"declarative.yaml": `request:
+  method: POST
+  url: "{{ .config.endpoint }}"
+  body_template: '{"target": {{ json .msg.target }}}'
+response:
+  success_when: "status >= 200 && status < 300"
+`,
+	}))
+	post := func(path string, body any) (int, map[string]any) {
+		buf, _ := json.Marshal(body)
+		r, err := h.ts.Client().Post(h.ts.URL+path, "application/json", bytes.NewReader(buf))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		out := map[string]any{}
+		_ = json.NewDecoder(r.Body).Decode(&out)
+		return r.StatusCode, out
+	}
+	if code, out := post("/v1/admin/channels", map[string]any{
+		"id": "ch-mail", "provider_id": "demo-push", "name": "值班邮箱",
+		"config": map[string]any{
+			"endpoint":       receiver.URL,
+			"default_target": "oncall@example.com",
+		},
+	}); code != http.StatusCreated {
+		t.Fatalf("建渠道: %d %v", code, out)
+	}
+
+	// ① 不传 target → 用渠道 default_target。
+	if code, out := post("/v1/admin/channels/ch-mail/test", map[string]any{
+		"payload": map[string]any{"title": "试发"},
+	}); code != http.StatusOK {
+		t.Fatalf("试发: %d %v", code, out)
+	}
+	if body := awaitBody(t, h); !strings.Contains(body, `"oncall@example.com"`) {
+		t.Fatalf("试发缺省应注入渠道 default_target，实际 body=%s", body)
+	}
+
+	// ② 显式 target 优先于 default_target。
+	if code, out := post("/v1/admin/channels/ch-mail/test", map[string]any{
+		"target":  "alice@example.com",
+		"payload": map[string]any{"title": "试发"},
+	}); code != http.StatusOK {
+		t.Fatalf("试发: %d %v", code, out)
+	}
+	if body := awaitBody(t, h); !strings.Contains(body, `"alice@example.com"`) {
+		t.Fatalf("显式 target 应优先，实际 body=%s", body)
+	}
+}
+
+// awaitBody 等接收端收到一次请求体（2s 超时）。
+func awaitBody(t *testing.T, h *harness) string {
+	t.Helper()
+	select {
+	case body := <-h.received:
+		return body
+	case <-time.After(2 * time.Second):
+		t.Fatal("接收端未收到请求")
+		return ""
+	}
+}
+
+// TestChannelTest_邮件插件端到端 走真实 SMTP 协议覆盖用户侧的「渠道试发」：
+// ①渠道配了 default_target 时，试发不传 target 也能寄到该邮箱；
+// ②显式 target 优先于 default_target；
+// ③两者都没有时报告可操作的失败原因（而不是宿主层 "opts.to 不能为空"）。
+func TestChannelTest_邮件插件端到端(t *testing.T) {
+	h, _ := newPluginHarness(t)
+	if resp := installZip(t, h, dirPluginZip(t, filepath.Join("..", "..", "plugins", "email"))); resp.StatusCode != http.StatusCreated {
+		t.Fatalf("安装 email 插件应 201: %d", resp.StatusCode)
+	}
+	fs := startFakeSMTP(t)
+	defer fs.close()
+	host, port := fs.addr(t)
+
+	do := func(method, path string, body any) (int, map[string]any) {
+		buf, _ := json.Marshal(body)
+		req, err := http.NewRequest(method, h.ts.URL+path, bytes.NewReader(buf))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		r, err := h.ts.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		out := map[string]any{}
+		_ = json.NewDecoder(r.Body).Decode(&out)
+		return r.StatusCode, out
+	}
+	post := func(path string, body any) (int, map[string]any) {
+		return do(http.MethodPost, path, body)
+	}
+	// smtpConfig 生成一份邮件渠道配置；defaultTarget 为空时不写该键。
+	smtpConfig := func(defaultTarget string) map[string]any {
+		cfg := map[string]any{
+			"host": host, "port": port, "from": "bot@example.com", "tls": "none",
+		}
+		if defaultTarget != "" {
+			cfg["default_target"] = defaultTarget
+		}
+		return cfg
+	}
+	if code, out := post("/v1/admin/channels", map[string]any{
+		"id": "ch-mail", "provider_id": "email", "name": "值班邮箱",
+		"config": smtpConfig("oncall@example.com"),
+	}); code != http.StatusCreated {
+		t.Fatalf("建渠道: %d %v", code, out)
+	}
+
+	// ① 不传 target → 用渠道 default_target 寄出。
+	if code, out := post("/v1/admin/channels/ch-mail/test", map[string]any{
+		"payload": map[string]any{"subject": "Herald 试发", "content": "邮件通道验收"},
+	}); code != http.StatusOK || out["ok"] != true {
+		t.Fatalf("试发应成功: %d %v", code, out)
+	}
+	if tr := fs.transcript(); !strings.Contains(tr, "RCPT TO:<oncall@example.com>") {
+		t.Fatalf("试发应寄到渠道 default_target，实际 SMTP 记录:\n%s", tr)
+	}
+
+	// ② 显式 target 优先。
+	if code, out := post("/v1/admin/channels/ch-mail/test", map[string]any{
+		"target":  "alice@example.com",
+		"payload": map[string]any{"subject": "Herald 试发"},
+	}); code != http.StatusOK || out["ok"] != true {
+		t.Fatalf("试发应成功: %d %v", code, out)
+	}
+	if tr := fs.transcript(); !strings.Contains(tr, "RCPT TO:<alice@example.com>") {
+		t.Fatalf("显式 target 应优先，实际 SMTP 记录:\n%s", tr)
+	}
+
+	// ③ 去掉 default_target 且不传 target → 可操作的失败报告（仍然 200）。
+	if code, out := do(http.MethodPut, "/v1/admin/channels/ch-mail", map[string]any{
+		"provider_id": "email", "name": "值班邮箱", "config": smtpConfig(""), "enabled": true,
+	}); code != http.StatusOK {
+		t.Fatalf("更新渠道: %d %v", code, out)
+	}
+	code, out := post("/v1/admin/channels/ch-mail/test", map[string]any{
+		"payload": map[string]any{"subject": "Herald 试发"},
+	})
+	if code != http.StatusOK || out["ok"] != false {
+		t.Fatalf("无收件人应返回失败报告: %d %v", code, out)
+	}
+	if msg, _ := out["error"].(string); !strings.Contains(msg, "收件人为空") {
+		t.Fatalf("失败原因应为可操作的「收件人为空」，实际 %v", out["error"])
+	}
+}
+
+// dirPluginZip 把插件目录打成安装用 zip（条目相对目录根，符合插件包规范）。
+func dirPluginZip(t *testing.T, dir string) []byte {
+	t.Helper()
+	buf := new(bytes.Buffer)
+	zw := zip.NewWriter(buf)
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			return err
+		}
+		w, err := zw.Create(filepath.ToSlash(rel))
+		if err != nil {
+			return err
+		}
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(content)
+		return err
+	})
+	if err != nil {
+		t.Fatalf("打包插件目录 %s: %v", dir, err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// fakeSMTP 是极简 SMTP 服务端（与 internal/plugin 的测试各自实现，不跨包引用）：
+// 应答 EHLO/MAIL/RCPT/DATA/QUIT 的最小集合，并记录全部流量供断言。
+type fakeSMTP struct {
+	ln  net.Listener
+	wg  sync.WaitGroup
+	mu  sync.Mutex
+	buf strings.Builder
+}
+
+func startFakeSMTP(t *testing.T) *fakeSMTP {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("监听失败: %v", err)
+	}
+	s := &fakeSMTP{ln: ln}
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			s.wg.Add(1)
+			go func() {
+				defer s.wg.Done()
+				s.handle(conn)
+			}()
+		}
+	}()
+	return s
+}
+
+// addr 返回假 SMTP 的主机与端口。
+func (s *fakeSMTP) addr(t *testing.T) (string, int) {
+	t.Helper()
+	host, portStr, err := net.SplitHostPort(s.ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(portStr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return host, port
+}
+
+func (s *fakeSMTP) close() {
+	_ = s.ln.Close()
+	s.wg.Wait()
+}
+
+func (s *fakeSMTP) record(line string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.buf.WriteString(line)
+	s.buf.WriteByte('\n')
+}
+
+func (s *fakeSMTP) transcript() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.buf.String()
+}
+
+func (s *fakeSMTP) handle(c net.Conn) {
+	defer c.Close()
+	br := bufio.NewReader(c)
+	bw := bufio.NewWriter(c)
+	reply := func(line string) {
+		_, _ = bw.WriteString(line + "\r\n")
+		_ = bw.Flush()
+	}
+	reply("220 fake.smtp ESMTP")
+	inData := false
+	for {
+		line, err := br.ReadString('\n')
+		if err != nil {
+			return
+		}
+		trimmed := strings.TrimRight(line, "\r\n")
+		s.record(trimmed)
+		if inData {
+			if trimmed == "." {
+				inData = false
+				reply("250 OK queued")
+			}
+			continue
+		}
+		switch {
+		case strings.HasPrefix(trimmed, "EHLO"):
+			reply("250-fake.smtp")
+			reply("250 8BITMIME")
+		case strings.HasPrefix(trimmed, "HELO"):
+			reply("250 fake.smtp")
+		case strings.HasPrefix(trimmed, "MAIL FROM"), strings.HasPrefix(trimmed, "RCPT TO"):
+			reply("250 OK")
+		case trimmed == "DATA":
+			inData = true
+			reply("354 End data with <CR><LF>.<CR><LF>")
+		case trimmed == "QUIT":
+			reply("221 bye")
+			return
+		case trimmed == "":
+			// 空行：忽略（不应出现，防御）。
+		default:
+			reply("250 OK")
+		}
 	}
 }
