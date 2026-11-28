@@ -35,6 +35,10 @@ type Config struct {
 	// MarketSources 预置的插件市场源地址（market.sources / HERALD_MARKET_SOURCES，逗号分隔）。
 	// nil = 使用内置官方源（market.DefaultSources）；空数组 = 不预置任何源。
 	MarketSources []string
+	// MarketRequireSignature 要求市场来源的插件包必须带有效签名（market.require_signature /
+	// HERALD_MARKET_REQUIRE_SIGNATURE，默认 false）。默认放宽的原因：市场从仓库源码现场
+	// 重打包，源码树没有 SIGNATURE；需要供应链强校验的部署可打开。
+	MarketRequireSignature bool
 	// Workers worker 数量（queue.workers / HERALD_WORKERS，默认 4）
 	Workers int
 	// PollInterval outbox 轮询间隔（queue.poll_interval / HERALD_POLL_INTERVAL，默认 200ms）
@@ -81,6 +85,7 @@ var (
 	kDBDSN      = keySpec{"db.dsn", "HERALD_DB_DSN"}
 	kPluginsDir = keySpec{"plugins.dir", "HERALD_PLUGINS_DIR"}
 	kMarketSrc  = keySpec{"market.sources", "HERALD_MARKET_SOURCES"}
+	kMarketSign = keySpec{"market.require_signature", "HERALD_MARKET_REQUIRE_SIGNATURE"}
 	kWorkers    = keySpec{"queue.workers", "HERALD_WORKERS"}
 	kPoll       = keySpec{"queue.poll_interval", "HERALD_POLL_INTERVAL"}
 	kAttempt    = keySpec{"queue.attempt_timeout", "HERALD_ATTEMPT_TIMEOUT"}
@@ -100,7 +105,7 @@ var (
 // knownKeys 是允许出现在配置文件里的全部键（拼错即报错，防静默失效）。
 var knownKeys = map[string]bool{
 	kServerAddr.key: true, kDBDriver.key: true, kDBDSN.key: true,
-	kPluginsDir.key: true, kMarketSrc.key: true, kWorkers.key: true, kPoll.key: true,
+	kPluginsDir.key: true, kMarketSrc.key: true, kMarketSign.key: true, kWorkers.key: true, kPoll.key: true,
 	kAttempt.key: true, kLease.key: true, kMaxAttempt.key: true,
 	kBaseBack.key: true, kMaxBack.key: true, kMasterKey.key: true,
 	kLogLevel.key: true, kLogFile.key: true, kLogDays.key: true,
@@ -255,6 +260,19 @@ func (s *source) durVal(k keySpec, def time.Duration) (time.Duration, error) {
 	return d, nil
 }
 
+// boolVal 按 "配置文件 > 环境变量 > 缺省值" 取布尔值（strconv.ParseBool 语义）。
+func (s *source) boolVal(k keySpec, def bool) (bool, error) {
+	str, origin := s.value(k, strconv.FormatBool(def))
+	if origin == "缺省值" {
+		return def, nil
+	}
+	v, err := strconv.ParseBool(strings.TrimSpace(str))
+	if err != nil {
+		return false, fmt.Errorf("config: %s = %q 不是合法布尔值（true/false、1/0）", origin, str)
+	}
+	return v, nil
+}
+
 // list 按 "配置文件 > 环境变量 > 缺省值" 取字符串列表；nil 表示未设置（由消费点用内置默认）。
 // 配置文件里写数组（TOML/YAML），环境变量用逗号分隔；显式写空数组返回空列表（= 不预置）。
 func (s *source) list(k keySpec) []string {
@@ -312,6 +330,9 @@ func build(s *source) (Config, error) {
 	c.DBDSN = s.str(kDBDSN, "")
 	c.PluginsDir = s.str(kPluginsDir, "./plugins")
 	c.MarketSources = s.list(kMarketSrc)
+	if c.MarketRequireSignature, err = s.boolVal(kMarketSign, false); err != nil {
+		return c, err
+	}
 
 	if c.Workers, err = s.intVal(kWorkers, 4); err != nil {
 		return c, err

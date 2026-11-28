@@ -590,3 +590,16 @@ func TestMarketSourcesUnsetIsNil(t *testing.T) {
 		t.Fatalf("未配置时应为 nil（用内置默认），实际 %v", c.MarketSources)
 	}
 }
+
+func TestMarketRequireSignatureFromEnv(t *testing.T) {
+	t.Setenv("HERALD_DB_DRIVER", "postgres")
+	t.Setenv("HERALD_DB_DSN", "postgres://localhost/herald")
+	t.Setenv("HERALD_MARKET_REQUIRE_SIGNATURE", "true")
+	c, err := LoadFromEnv()
+	if err != nil {
+		t.Fatalf("LoadFromEnv: %v", err)
+	}
+	if !c.MarketRequireSignature {
+		t.Fatal("HERALD_MARKET_REQUIRE_SIGNATURE=true 应生效")
+	}
+}

@@ -777,3 +777,54 @@ response:
 		t.Error("Registry.Get(min1) 应命中")
 	}
 }
+
+// TestInstallTrustedUnsignedPolicy 市场来源放宽的边界：
+// 严格 Install 拒绝未签名；InstallTrusted 在 allow=true 时只放宽「缺签名」，
+// 带签名但被篡改的包仍然拒绝。
+func TestInstallTrustedUnsignedPolicy(t *testing.T) {
+	pub, priv := GenerateKeyPair()
+	pol := trustOf(pub)
+	newMgr := func(allow bool) *Manager {
+		mgr, err := NewManager(t.TempDir(), NewRegistry(), map[string]Runtime{},
+			WithSignPolicy(pol), WithMarketUnsignedAllowed(allow))
+		if err != nil {
+			t.Fatalf("NewManager: %v", err)
+		}
+		return mgr
+	}
+
+	unsigned := mkZip(t, declarativeFiles("demo-unsigned", "1.0.0"))
+	// 严格安装拒绝未签名。
+	mgr := newMgr(true)
+	if _, err := mgr.Install(bytes.NewReader(unsigned)); !errors.Is(err, ErrUnsigned) {
+		t.Fatalf("严格 Install 应拒绝未签名包，实为 %v", err)
+	}
+	// 市场来源 + 放宽 → 允许。
+	if _, err := mgr.InstallTrusted(bytes.NewReader(unsigned), "https://gitee.com/acme/demo"); err != nil {
+		t.Fatalf("InstallTrusted 应允许未签名包: %v", err)
+	}
+
+	// 不放宽时，InstallTrusted 仍拒绝未签名。
+	mgr2 := newMgr(false)
+	other := mkZip(t, declarativeFiles("demo-strict", "1.0.0"))
+	if _, err := mgr2.InstallTrusted(bytes.NewReader(other), "https://gitee.com/acme/demo"); !errors.Is(err, ErrUnsigned) {
+		t.Fatalf("未放宽时应拒绝未签名包，实为 %v", err)
+	}
+
+	// 带签名但被篡改 → 即使放宽也拒绝（不是 ErrUnsigned）。
+	signed, err := BuildSignedPackage(writePluginDir(t, declarativeFiles("demo-tampered", "1.0.0")), priv)
+	if err != nil {
+		t.Fatalf("BuildSignedPackage: %v", err)
+	}
+	files := unzipMap(t, signed)
+	for name := range files {
+		if name != SignatureFile {
+			files[name] += " "
+			break
+		}
+	}
+	mgr3 := newMgr(true)
+	if _, err := mgr3.InstallTrusted(bytes.NewReader(mkZip(t, files)), "https://gitee.com/acme/demo"); err == nil || errors.Is(err, ErrUnsigned) {
+		t.Fatalf("篡改包不应按未签名放行: %v", err)
+	}
+}

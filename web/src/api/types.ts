@@ -289,6 +289,8 @@ export interface MarketBatchResult {
   id: string;
   version?: string;
   updated?: boolean;
+  /** 插件包是否带 SIGNATURE（市场来源=源码重打包，通常为 false）。 */
+  signed?: boolean;
   error?: string;
 }
 

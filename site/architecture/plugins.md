@@ -159,7 +159,7 @@ flowchart LR
 | 开关 | 行为 |
 |---|---|
 | `keys/official.pub` 不存在 | 不启用校验（开发/测试形态） |
-| 存在 | 强制校验；未签名包**默认拒绝** |
+| 存在 | 上传安装：未签名包**默认拒绝**；市场来源（源码重打包无 SIGNATURE）：缺签名默认放行并标记 `signed=false`，可用 `market.require_signature=true` 收紧 |
 | `HERALD_ALLOW_UNSIGNED_PLUGINS=true` | 逃生阀：放行未签名包，已签名的仍照常校验 |
 | `WithSignPolicy(nil)` | 整体关闭（生产不要用） |
 

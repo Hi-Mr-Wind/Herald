@@ -497,6 +497,20 @@ func writeZipFile(zw *zip.Writer, rel, abs string) error {
 //  3. 清单逐项核对包内文件的流式 sha256 —— 内容改动 / 文件增删都会被拒；
 //  4. 签名公钥必须命中信任表（官方 + 第三方）。
 //
+// HasSignature 报告插件包是否带 SIGNATURE 文件（只判断存在性，不校验内容）。
+func HasSignature(pkg []byte) bool {
+	zr, err := zip.NewReader(bytes.NewReader(pkg), int64(len(pkg)))
+	if err != nil {
+		return false
+	}
+	for _, f := range zr.File {
+		if f.Name == SignatureFile {
+			return true
+		}
+	}
+	return false
+}
+
 // pol 为 nil 时不校验（开发/测试形态）；校验失败返回可 errors.Is 的哨兵错误，
 // 文案含具体原因（未签名 / 哈希不符 / 不受信公钥 …）。
 func VerifyPackage(pkg []byte, pol *SignPolicy) error {

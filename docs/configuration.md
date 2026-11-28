@@ -58,6 +58,7 @@ server.addr: ":8080"   # 扁平点号
 | `db.dsn` | `HERALD_DB_DSN` | —（必填） | 数据库连接串 |
 | `plugins.dir` | `HERALD_PLUGINS_DIR` | `./plugins` | 插件目录 |
 | `market.sources` | `HERALD_MARKET_SOURCES` | 内置官方源 | 预置的插件市场源（数组；env 用逗号分隔），首次启动写入 |
+| `market.require_signature` | `HERALD_MARKET_REQUIRE_SIGNATURE` | `false` | 市场来源安装是否强制有效签名 |
 | `queue.workers` | `HERALD_WORKERS` | `4` | worker 并发数（≥ 1） |
 | `queue.poll_interval` | `HERALD_POLL_INTERVAL` | `200ms` | outbox 轮询间隔（Go 时长） |
 | `queue.attempt_timeout` | `HERALD_ATTEMPT_TIMEOUT` | `15s` | 单次投递尝试超时（Go 时长） |
@@ -95,6 +96,12 @@ sources = ["https://git.example.com/acme/herald-plugins"]
 ```bash
 HERALD_MARKET_SOURCES="https://git.example.com/acme/herald-plugins,https://gitee.com/MR-wind/herald"
 ```
+
+签名策略：市场安装是**从仓库源码现场重打包**，源码树里没有 `SIGNATURE`，所以默认只拦截
+「带签名但校验失败」的包（哈希不符、不受信公钥），缺签名放行并在审计里标记为
+`未签名·市场来源`。需要供应链强校验时设 `market.require_signature = true`（或
+`HERALD_MARKET_REQUIRE_SIGNATURE=true`），此时市场来源也必须带有效签名；上传
+`.heraldplugin` 的路径始终严格校验，不受该开关影响。
 
 `log.level` 与管理面「全局设置」页的关系：它是**启动基线**；存储里显式保存过
 `log_level` 的话启动以保存值为准。设置页热调节（PUT /v1/admin/settings）随时生效，

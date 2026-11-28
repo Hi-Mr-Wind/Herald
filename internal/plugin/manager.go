@@ -62,6 +62,9 @@ type Manager struct {
 	runtimes  map[string]Runtime
 	installed map[string]*installedPlugin
 	sign      *SignPolicy // 插件包签名校验策略；nil = 不校验
+	// allowMarketUnsigned 允许“市场来源”安装未签名包（仅 InstallTrusted 用）：
+	// 源码仓库现场重打包天然没有 SIGNATURE；带签名但校验失败的包仍拒绝。
+	allowMarketUnsigned bool
 }
 
 // Option 是 Manager 的可选配置（NewManager 的可变参数）。
@@ -69,8 +72,9 @@ type Option func(*managerOptions)
 
 // managerOptions 收集 Option 的配置。
 type managerOptions struct {
-	sign    *SignPolicy
-	signSet bool
+	sign                *SignPolicy
+	signSet             bool
+	allowMarketUnsigned bool
 }
 
 // WithSignPolicy 设置插件包签名校验策略：
@@ -80,6 +84,13 @@ type managerOptions struct {
 // 即启用，详见该函数文档）。
 func WithSignPolicy(p *SignPolicy) Option {
 	return func(o *managerOptions) { o.sign, o.signSet = p, true }
+}
+
+// WithMarketUnsignedAllowed 允许「市场来源」安装未签名插件包。
+// 只对 InstallTrusted 且错误恰为 ErrUnsigned 时放行；带 SIGNATURE 但校验失败
+// （哈希不符 / 不受信公钥）仍然拒绝。默认关闭，由 config 的 market.require_signature 反控。
+func WithMarketUnsignedAllowed(allow bool) Option {
+	return func(o *managerOptions) { o.allowMarketUnsigned = allow }
 }
 
 // NewManager 扫描 rootDir 恢复已安装插件（含禁用态），返回可用的 Manager。
@@ -109,11 +120,12 @@ func NewManager(rootDir string, reg *Registry, runtimes map[string]Runtime, opts
 		return nil, fmt.Errorf("plugin: NewManager：创建插件目录 %s: %w", rootDir, err)
 	}
 	m := &Manager{
-		rootDir:   rootDir,
-		reg:       reg,
-		runtimes:  runtimes,
-		installed: map[string]*installedPlugin{},
-		sign:      sign,
+		rootDir:             rootDir,
+		reg:                 reg,
+		runtimes:            runtimes,
+		installed:           map[string]*installedPlugin{},
+		sign:                sign,
+		allowMarketUnsigned: o.allowMarketUnsigned,
 	}
 	dirEntries, err := os.ReadDir(rootDir)
 	if err != nil {
@@ -197,6 +209,18 @@ func (m *Manager) scanOne(dir, baseName string) error {
 //
 // 被禁用插件的升级保持禁用。渠道引用检查不在 Manager 做（api 层负责）。
 func (m *Manager) Install(r io.Reader) (core.Provider, error) {
+	return m.install(r, false)
+}
+
+// InstallTrusted 安装来自市场源的插件包：源码仓库现场重打包天然没有 SIGNATURE，
+// 因此当签名策略要求签名时，只有「缺签名」这一种情况可按 allowMarketUnsigned 放宽；
+// 带签名但校验不通过的包一律拒绝。origin 是来源仓库地址（当前仅作语义占位）。
+func (m *Manager) InstallTrusted(r io.Reader, _ string) (core.Provider, error) {
+	return m.install(r, true)
+}
+
+// install 是安装主体；trusted=true 表示市场来源（可能未签名）。
+func (m *Manager) install(r io.Reader, trusted bool) (core.Provider, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -210,7 +234,10 @@ func (m *Manager) Install(r io.Reader) (core.Provider, error) {
 	// 签名校验先于一切：不通过绝不落盘（未签名/哈希不符/不受信公钥均拒绝，
 	// 错误文案含原因；SignPolicy.AllowUnsigned 为逃生阀）。
 	if err := VerifyPackage(data, m.sign); err != nil {
-		return nil, fmt.Errorf("插件包签名校验不通过: %w", err)
+		unsignedOK := trusted && m.allowMarketUnsigned && errors.Is(err, ErrUnsigned)
+		if !unsignedOK {
+			return nil, fmt.Errorf("插件包签名校验不通过: %w", err)
+		}
 	}
 
 	tmp, err := os.MkdirTemp(m.rootDir, ".install-")

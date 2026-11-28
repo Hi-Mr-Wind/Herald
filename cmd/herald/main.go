@@ -142,7 +142,8 @@ func main() {
 		log.Warn("hosted Redis 广播初始化失败，单实例模式", "err", err)
 	}
 	runtimes := map[string]plugin.Runtime{"script-js": scriptjs.New()}
-	mgr, err := plugin.NewManager(cfg.PluginsDir, registry, runtimes)
+	mgr, err := plugin.NewManager(cfg.PluginsDir, registry, runtimes,
+		plugin.WithMarketUnsignedAllowed(!cfg.MarketRequireSignature))
 	if err != nil {
 		log.Error("初始化插件管理器失败", "dir", cfg.PluginsDir, "err", err)
 		os.Exit(1)

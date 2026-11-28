@@ -218,8 +218,12 @@ export default function Plugins() {
   async function installPlugin(src: MarketSource, p: MarketPluginInfo) {
     setBusyKey('install:' + src.id + ':' + p.id);
     try {
-      await api.post('/v1/admin/market/sources/' + encodeURIComponent(src.id) + '/install', { plugin_id: p.id });
-      setMsg({ kind: 'ok', text: '插件 ' + (p.name || p.id) + ' 安装/更新成功' });
+      const r = await api.post<{ signed?: boolean }>(
+        '/v1/admin/market/sources/' + encodeURIComponent(src.id) + '/install',
+        { plugin_id: p.id }
+      );
+      const note = r.signed === false ? '（市场来源，未签名）' : '';
+      setMsg({ kind: 'ok', text: '插件 ' + (p.name || p.id) + ' 安装/更新成功' + note });
       await loadSources(true);
     } catch (e) {
       setMsg({ kind: 'bad', text: '安装失败：' + errOf(e) });
@@ -263,8 +267,10 @@ export default function Plugins() {
       );
       const results = r.results ?? [];
       const failed = results.filter((x) => x.error);
+      const unsigned = results.filter((x) => x.signed === false).length;
+      const note = unsigned > 0 ? `（其中 ${unsigned} 个为市场来源、未签名）` : '';
       if (failed.length === 0) {
-        setMsg({ kind: 'ok', text: `已安装/更新 ${results.length} 个插件` });
+        setMsg({ kind: 'ok', text: `已安装/更新 ${results.length} 个插件${note}` });
       } else {
         setMsg({
           kind: 'bad',

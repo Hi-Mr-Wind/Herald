@@ -72,3 +72,8 @@ sources = [
   "https://github.com/Hi-Mr-Wind/Herald",
   "https://gitee.com/MR-wind/herald",
 ]
+
+# 市场来源安装的签名要求（env: HERALD_MARKET_REQUIRE_SIGNATURE，缺省 false）。
+# 市场从仓库源码现场重打包，天然没有 SIGNATURE：默认只拦截"带签名但校验失败"的包，
+# 缺签名放行并在审计里标记；设为 true = 市场来源也必须带有效签名。
+require_signature = false

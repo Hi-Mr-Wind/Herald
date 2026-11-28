@@ -43,6 +43,13 @@ type Installer interface {
 	Install(r io.Reader) (core.Provider, error)
 }
 
+// TrustedInstaller 是支持「市场来源」安装的管理器（*plugin.Manager 实现）：
+// 源码仓库现场重打包没有 SIGNATURE，由管理器按市场策略决定是否放宽。
+type TrustedInstaller interface {
+	Installer
+	InstallTrusted(r io.Reader, origin string) (core.Provider, error)
+}
+
 // SignPolicyHolder 是安装执行口的可选能力：暴露插件包签名校验策略。
 // *plugin.Manager 实现；市场在重打包后、落盘前先行验签（失败原因直达市场语义）。
 // 测试桩不实现时市场侧跳过——plugin.Manager.Install 落盘前仍会校验（唯一落盘闸门）。
@@ -175,7 +182,7 @@ func (c *Client) Install(ctx context.Context, mgr Installer, source store.Plugin
 	if err != nil {
 		return nil, err
 	}
-	return installScanned(mgr, archive, found, pluginID)
+	return installScanned(mgr, archive, found, pluginID, source.URL)
 }
 
 // InstallMany 一次下载归档、批量安装/更新多个插件：归档与扫描只做一次，
@@ -207,12 +214,12 @@ func (c *Client) InstallMany(ctx context.Context, mgr Installer, source store.Pl
 	}
 	results := make([]BatchInstallResult, 0, len(ids))
 	for _, id := range ids {
-		res, err := installScanned(mgr, archive, found, id)
+		res, err := installScanned(mgr, archive, found, id, source.URL)
 		if err != nil {
 			results = append(results, BatchInstallResult{ID: id, Error: err.Error()})
 			continue
 		}
-		results = append(results, BatchInstallResult{ID: res.ID, Version: res.Version, Updated: res.Updated})
+		results = append(results, BatchInstallResult{ID: res.ID, Version: res.Version, Updated: res.Updated, Signed: res.Signed})
 	}
 	return results, nil
 }
@@ -231,7 +238,7 @@ func (c *Client) fetchPlugins(ctx context.Context, ref SourceRef) ([]byte, []sca
 }
 
 // installScanned 从已扫描的归档里打包安装单个插件（重打包 → 验签 → 交给 Manager）。
-func installScanned(mgr Installer, archive []byte, found []scannedPlugin, pluginID string) (*InstallResult, error) {
+func installScanned(mgr Installer, archive []byte, found []scannedPlugin, pluginID, origin string) (*InstallResult, error) {
 	updated := false
 	for _, inf := range mgr.List() {
 		if inf.ID == pluginID {
@@ -257,22 +264,27 @@ func installScanned(mgr Installer, archive []byte, found []scannedPlugin, plugin
 	if err != nil {
 		return nil, err
 	}
-	// 安装期签名校验：安装执行口自带策略时，重打包后先在市场侧验一次
-	// （SIGNATURE → 文件哈希清单逐项核对 → 公钥命中信任表；未签名默认拒绝）。
-	// 重打包只换 zip 元数据、不改文件内容，签名仍有效；plugin.Manager.Install
-	// 落盘前会再校验一次（唯一落盘闸门），此处让失败更早、原因更贴近市场语义。
+	// 市场来源的插件是从仓库源码现场重打包的，天然没有 SIGNATURE：
+	// 这里只拦截「带签名但校验失败」（哈希不符 / 不受信公钥），缺签名交给
+	// Manager 按市场策略决定（InstallTrusted 在策略要求签名时也只放宽 ErrUnsigned）。
 	if hp, ok := mgr.(SignPolicyHolder); ok {
 		if pol := hp.SignPolicy(); pol != nil {
-			if err := plugin.VerifyPackage(pkg, pol); err != nil {
+			if err := plugin.VerifyPackage(pkg, pol); err != nil && !errors.Is(err, plugin.ErrUnsigned) {
 				return nil, fmt.Errorf("插件 %s 签名校验不通过: %w", pluginID, err)
 			}
 		}
 	}
-	p, err := mgr.Install(bytes.NewReader(pkg))
+	signed := plugin.HasSignature(pkg)
+	var p core.Provider
+	if ti, ok := mgr.(TrustedInstaller); ok {
+		p, err = ti.InstallTrusted(bytes.NewReader(pkg), origin)
+	} else {
+		p, err = mgr.Install(bytes.NewReader(pkg))
+	}
 	if err != nil {
 		return nil, err
 	}
-	return &InstallResult{ID: p.ID(), Version: p.Version(), Updated: updated}, nil
+	return &InstallResult{ID: p.ID(), Version: p.Version(), Updated: updated, Signed: signed}, nil
 }
 
 // downloadArchive 下载仓库归档：github 走 codeload、gitee 走 repository/archive，

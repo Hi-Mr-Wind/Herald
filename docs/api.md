@@ -1277,6 +1277,10 @@ curl.exe -sS -X DELETE $BASE/v1/admin/plugins/my-push -H "Authorization: Bearer 
   `community/` 都会被一次性识别，不需要把地址指到子目录。
 - 发布包首次启动会预置官方源（GitHub 主站 + Gitee 镜像），可用配置 `market.sources`
   或环境变量 `HERALD_MARKET_SOURCES` 换成自建 Git；源列表为空时才会写入，之后以管理台为准。
+- **签名**：市场安装是把仓库源码现场重打包，源码树里没有 `SIGNATURE`，因此默认放行「缺签名」
+  并在结果/审计里标记 `signed=false`、「未签名·市场来源」；带签名但校验失败（哈希不符、
+  不受信公钥）仍然拒绝。需要市场来源也必须签名时设 `market.require_signature=true`。
+  上传 `.heraldplugin` 的路径始终严格验签，不受该开关影响。
 
 **市场源对象**（`MarketSource`）：
 

@@ -53,6 +53,8 @@ type InstallResult struct {
 	Version string `json:"version"`
 	// Updated 表示是升级已装插件（false 为全新安装）。
 	Updated bool `json:"updated"`
+	// Signed 表示插件包带 SIGNATURE（市场来源=源码重打包，通常为 false）。
+	Signed bool `json:"signed"`
 }
 
 // BatchInstallResult 是批量安装中单个插件的结果；单条失败不影响其它插件。
@@ -60,6 +62,7 @@ type BatchInstallResult struct {
 	ID      string `json:"id"`
 	Version string `json:"version,omitempty"`
 	Updated bool   `json:"updated,omitempty"`
+	Signed  bool   `json:"signed,omitempty"`
 	Error   string `json:"error,omitempty"`
 }
 

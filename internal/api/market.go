@@ -36,6 +36,8 @@ type marketInstallResultDTO struct {
 	ID      string `json:"id"`
 	Version string `json:"version"`
 	Updated bool   `json:"updated"`
+	// Signed 表示插件包是否带 SIGNATURE（市场来源通常为 false）。
+	Signed bool `json:"signed"`
 }
 
 type marketURLRequest struct {
@@ -261,8 +263,14 @@ func (s *Server) handleMarketInstall(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	s.audit(r, "market.install", "plugin", res.ID, res.Version)
-	writeJSON(w, http.StatusOK, marketInstallResultDTO{ID: res.ID, Version: res.Version, Updated: res.Updated})
+	detail := res.Version
+	if !res.Signed {
+		detail += "（未签名·市场来源）"
+	}
+	s.audit(r, "market.install", "plugin", res.ID, detail)
+	writeJSON(w, http.StatusOK, marketInstallResultDTO{
+		ID: res.ID, Version: res.Version, Updated: res.Updated, Signed: res.Signed,
+	})
 }
 
 // handleMarketInstallBatch POST /v1/admin/market/sources/{id}/install_batch：
@@ -289,13 +297,21 @@ func (s *Server) handleMarketInstallBatch(w http.ResponseWriter, r *http.Request
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	ok := 0
+	ok, unsigned := 0, 0
 	for _, res := range results {
-		if res.Error == "" {
-			ok++
+		if res.Error != "" {
+			continue
+		}
+		ok++
+		if !res.Signed {
+			unsigned++
 		}
 	}
-	s.audit(r, "market.install_batch", "market", id, fmt.Sprintf("%d/%d 成功", ok, len(results)))
+	detail := fmt.Sprintf("%d/%d 成功", ok, len(results))
+	if unsigned > 0 {
+		detail += fmt.Sprintf("，%d 个未签名（市场来源）", unsigned)
+	}
+	s.audit(r, "market.install_batch", "market", id, detail)
 	writeJSON(w, http.StatusOK, marketBatchInstallDTO{Results: results})
 }
 

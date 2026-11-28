@@ -203,7 +203,10 @@ function send(msg, cfg, host) {
 ## 7. 插件包签名（供应链）
 
 `.heraldplugin` 支持 **ed25519 签名**：包内多一个 `SIGNATURE` 文件，安装期逐项校验，
-防篡改/增删与不受信发布方。**启用签名校验后未签名包默认拒绝**（见 7.4 逃生阀）。
+防篡改/增删与不受信发布方。启用签名校验后：**上传安装**的未签名包默认拒绝；
+**市场来源安装**是从仓库源码现场重打包、天然没有 `SIGNATURE`，默认放行「缺签名」并把
+结果标记为 `signed=false`（带签名但校验失败的包仍拒绝）。需要市场来源也强制签名时设
+`market.require_signature=true`（见 7.4）。
 
 ### 7.1 SIGNATURE 格式
 
@@ -269,7 +272,10 @@ SIGNATURE 不合法（`ErrBadSignatureFile`）/ 签名与清单不匹配（`ErrB
 - 未显式配置时取 `plugin.DefaultSignPolicy()`：工作目录存在 `keys/official.pub`
   即启用强制校验，否则不校验（开发/测试兼容）；
 - 环境变量 `HERALD_ALLOW_UNSIGNED_PLUGINS=true`（或后续全局设置键）等价于
-  `AllowUnsigned`——生产建议保持关闭，只在临时排障时打开。
+  `AllowUnsigned`——生产建议保持关闭，只在临时排障时打开；
+- `Manager` 选项 `WithMarketUnsignedAllowed(true)` 只放宽**市场来源**的 `ErrUnsigned`
+  （对应配置 `market.require_signature=false`）；`market.require_signature=true` 时
+  市场来源也必须带有效签名。上传路径不受该开关影响，始终严格。
 
 ## 8. 发布前检查清单
 

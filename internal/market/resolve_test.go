@@ -652,3 +652,40 @@ func TestInstallManyPartialFailure(t *testing.T) {
 		t.Fatalf("缺失插件应带错误: %+v", res[1])
 	}
 }
+
+// fakeTrustedManager 记录市场是否走了「放宽未签名」安装路径。
+type fakeTrustedManager struct {
+	fakeManager
+	origins []string
+}
+
+func (f *fakeTrustedManager) InstallTrusted(r io.Reader, origin string) (core.Provider, error) {
+	f.origins = append(f.origins, origin)
+	return f.fakeManager.Install(r)
+}
+
+// TestInstallManyUsesTrustedPath 市场安装应走 InstallTrusted（源码重打包未签名），
+// 并如实标记 signed=false。
+func TestInstallManyUsesTrustedPath(t *testing.T) {
+	repo := fakeRepo{
+		owner: "acme", repo: "mono", branch: "main",
+		archive: makeZip(t, map[string]string{
+			"mono-main/plugins/pa/plugin.yaml": pluginYAML("pa", "A", "1.0.0", "d"),
+		}),
+	}
+	c := repo.client(t)
+	mgr := &fakeTrustedManager{}
+	res, err := c.InstallMany(context.Background(), mgr, srcOf("https://github.com/acme/mono"), []string{"pa"})
+	if err != nil {
+		t.Fatalf("InstallMany: %v", err)
+	}
+	if len(mgr.origins) != 1 || mgr.origins[0] != "https://github.com/acme/mono" {
+		t.Fatalf("应通过 InstallTrusted 安装并带来源地址，实际 %v", mgr.origins)
+	}
+	if res[0].Error != "" {
+		t.Fatalf("安装应成功: %+v", res[0])
+	}
+	if res[0].Signed {
+		t.Fatalf("源码归档重打包的包应标记为未签名: %+v", res[0])
+	}
+}

@@ -161,8 +161,10 @@ owner/repo/branch 字符集白名单、仅访问官方下载端点、建连前 D
   `![x](http://tracker)` 外带访问 IP；建议前端渲染器限制 http/https/mailto；
 - **市场源 URL**：仅 github.com/gitee.com + 字符集白名单 + 官方端点 + 建连前内网 IP 拒绝
   + 30s/50MB/2000 条目下载上限 ✓（详见 3.2 一致性复核）。市场插件包走**包签名校验**
-  （`internal/plugin/sign.go`，重打包不改文件内容故签名仍有效）：未签名默认拒绝，
-  篡改/增删/不受信公钥均拒（见第 6 章「插件包签名」）。
+  （`internal/plugin/sign.go`，重打包不改文件内容故签名仍有效）：上传路径未签名默认拒绝；
+  市场来源的源码重打包天然没有 SIGNATURE，默认放行「缺签名」并在结果/审计标记
+  `signed=false`，篡改/增删/不受信公钥仍拒；需要市场来源也强制签名时设
+  `market.require_signature=true`（见第 6 章「插件包签名」）。
 
 ### 3.7 配置
 
@@ -202,7 +204,7 @@ owner/repo/branch 字符集白名单、仅访问官方下载端点、建连前 D
 | 未认证网络攻击者 | 登录爆破 | 令牌桶限速 10/分钟（本次新增）+ 口令哈希 bcrypt |
 | 未认证/低权 API 调用方 | `callback_url` SSRF 内网跳板 | 私网/环回拒绝（本次新增）+ 默认关放行开关 |
 | 恶意仓库内容 | 市场源 URL / README | 域名白名单 + 建连 IP 检查 + README HTML 转义 |
-| 恶意插件作者（供应链） | .heraldplugin / 插件脚本 | zip 上限与穿越防护；**包签名 ed25519**（安装期验签+清单核对+信任表，未签名默认拒绝）；scriptjs 沙箱（caps/AllowedHosts/超时/步数） |
+| 恶意插件作者（供应链） | .heraldplugin / 插件脚本 | zip 上限与穿越防护；**包签名 ed25519**（安装期验签+清单核对+信任表；上传未签名默认拒绝，市场来源缺签名默认放行并标记）；scriptjs 沙箱（caps/AllowedHosts/超时/步数） |
 | 持渠道 token 的订阅方 | SSE/WS 越权订阅他渠道 | 渠道级 token 隔离 + 常数时间比较；空 token 渠道需配置面保证 |
 | 能读日志/报告的内部人员 | 凭据二次泄漏 | 打码（本次补全）+ 日志不记 query |
 
@@ -241,7 +243,7 @@ HTTP/SMTP/MQTT，含 callback_url）；插件沙箱 ↔ 宿主（host.* 注入�
 |------|------|------|
 | callback DNS 重绑定（校验期公网、投递期内网） | 中 | 回调投递加建连期 IP 检查（仿 market guardedDialContext） |
 | 改密后其他并存会话不失效（≤7 天） | 中 | Store 增加 `DeleteSessionsByUser` / 会话版本号 |
-| 插件包签名（供应链） | **已实现** | .heraldplugin 内 `SIGNATURE`（ed25519 + 全文件 sha256 清单），安装期验签/逐项核哈希/公钥命中信任表（`keys/official.pub` + `keys/trusted/*.pub`），未签名默认拒绝（`HERALD_ALLOW_UNSIGNED_PLUGINS` 逃生阀）；残余：私钥保管与信任表变更需重启（见 plugin-development.md §7） |
+| 插件包签名（供应链） | **已实现** | .heraldplugin 内 `SIGNATURE`（ed25519 + 全文件 sha256 清单），安装期验签/逐项核哈希/公钥命中信任表（`keys/official.pub` + `keys/trusted/*.pub`），上传路径未签名默认拒绝、市场来源缺签名默认放行并标记（`HERALD_ALLOW_UNSIGNED_PLUGINS` 全局逃生阀，`market.require_signature` 收紧市场来源）；残余：私钥保管与信任表变更需重启（见 plugin-development.md §7） |
 | markdown 链接 `javascript:` scheme（README） | 低 | 前端渲染器 URI scheme 白名单 |
 | 试发报告响应体摘要未打码 | 低 | 对响应摘要过 `MaskSecretsInText` |
 | MustChangePassword 无服务端强制拦截 | 低 | 复用 `auth.ErrMustChange` 在鉴权层 403 |
