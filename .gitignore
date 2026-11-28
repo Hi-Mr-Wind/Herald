@@ -23,6 +23,7 @@ go.work.sum
 # Frontend (web/): dependencies not committed; build output internal/api/web/ is committed
 web/node_modules/
 web/dist/
+web/.tmp/
 
 # IDE / editor
 .idea/

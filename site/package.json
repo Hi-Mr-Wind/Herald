@@ -6,7 +6,7 @@
   "description": "Herald official documentation site (VitePress)",
   "scripts": {
     "dev": "vitepress dev",
-    "build": "vitepress build",
+    "build": "node scripts/build.mjs",
     "preview": "vitepress preview"
   },
   "devDependencies": {
