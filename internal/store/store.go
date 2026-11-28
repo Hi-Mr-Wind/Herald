@@ -322,7 +322,10 @@ type PluginSource struct {
 	Repo          string
 	LastError     string
 	LastCheckedAt *time.Time
-	CreatedAt     time.Time
+	// PluginsJSON 是最近一次识别到的插件清单（[]MarketPluginInfo 的 JSON）；
+	// 空 = 从未识别过。市场页直接展示缓存，避免每次打开都重新下载仓库归档。
+	PluginsJSON string
+	CreatedAt   time.Time
 }
 
 // AuditRecord 是审计留痕（配置变更/插件操作/发送/重放，policy-spec §8）。

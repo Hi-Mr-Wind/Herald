@@ -2398,19 +2398,21 @@ func (s *SQLStore) SetSetting(ctx context.Context, st store.Setting) error {
 }
 
 // pluginSourceColumns 是 plugin_sources 表的查询列清单（scanPluginSourceRow 对齐）。
-const pluginSourceColumns = `id, url, host, owner, repo, last_error, last_checked_at, created_at`
+const pluginSourceColumns = `id, url, host, owner, repo, last_error, last_checked_at, plugins_json, created_at`
 
 // scanPluginSourceRow 扫描单行 plugin_sources（*sql.Row 或 *sql.Rows 都可用）。
 func scanPluginSourceRow(scanner interface{ Scan(...any) error }) (*store.PluginSource, error) {
 	var (
 		p           store.PluginSource
 		lastChecked *int64
+		pluginsJSON sql.NullString
 		createdAt   int64
 	)
-	if err := scanner.Scan(&p.ID, &p.URL, &p.Host, &p.Owner, &p.Repo, &p.LastError, &lastChecked, &createdAt); err != nil {
+	if err := scanner.Scan(&p.ID, &p.URL, &p.Host, &p.Owner, &p.Repo, &p.LastError, &lastChecked, &pluginsJSON, &createdAt); err != nil {
 		return nil, mapErr(err)
 	}
 	p.LastCheckedAt = millisToPtrTime(lastChecked)
+	p.PluginsJSON = pluginsJSON.String
 	p.CreatedAt = millisToTime(createdAt)
 	return &p, nil
 }
@@ -2418,10 +2420,10 @@ func scanPluginSourceRow(scanner interface{ Scan(...any) error }) (*store.Plugin
 // CreatePluginSource 写入插件市场源。ID 冲突返回 ErrConflict（与 memstore 一致）。
 func (s *SQLStore) CreatePluginSource(ctx context.Context, p store.PluginSource) error {
 	_, err := s.exec(ctx, `INSERT INTO plugin_sources
-		(id, url, host, owner, repo, last_error, last_checked_at, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		(id, url, host, owner, repo, last_error, last_checked_at, plugins_json, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		p.ID, p.URL, p.Host, p.Owner, p.Repo, p.LastError,
-		ptrTimeToMillis(p.LastCheckedAt), timeToMillis(p.CreatedAt),
+		ptrTimeToMillis(p.LastCheckedAt), nullStr(p.PluginsJSON), timeToMillis(p.CreatedAt),
 	)
 	if err != nil {
 		return fmt.Errorf("创建源: %w", mapErr(err))
@@ -2456,10 +2458,10 @@ func (s *SQLStore) GetPluginSource(ctx context.Context, id string) (*store.Plugi
 // MySQL 默认按"变更行数"计数：整行覆盖值完全未变时也返回 0，故回查确认（同 UpdateRun）。
 func (s *SQLStore) UpdatePluginSource(ctx context.Context, p store.PluginSource) error {
 	res, err := s.exec(ctx, `UPDATE plugin_sources
-		SET url = ?, host = ?, owner = ?, repo = ?, last_error = ?, last_checked_at = ?, created_at = ?
+		SET url = ?, host = ?, owner = ?, repo = ?, last_error = ?, last_checked_at = ?, plugins_json = ?, created_at = ?
 		WHERE id = ?`,
 		p.URL, p.Host, p.Owner, p.Repo, p.LastError,
-		ptrTimeToMillis(p.LastCheckedAt), timeToMillis(p.CreatedAt), p.ID,
+		ptrTimeToMillis(p.LastCheckedAt), nullStr(p.PluginsJSON), timeToMillis(p.CreatedAt), p.ID,
 	)
 	if err != nil {
 		return fmt.Errorf("更新源: %w", mapErr(err))

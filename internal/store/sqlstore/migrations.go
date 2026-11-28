@@ -35,6 +35,7 @@ var migrations = []migration{
 	{version: 7, name: "delivery_callback", pgFile: "migrations/pgsql_v7.sql", myFile: "migrations/mysql_v7.sql"},
 	{version: 8, name: "query_indexes", pgFile: "migrations/pgsql_v8.sql", myFile: "migrations/mysql_v8.sql"},
 	{version: 9, name: "assets", pgFile: "migrations/pgsql_v9.sql", myFile: "migrations/mysql_v9.sql"},
+	{version: 10, name: "plugin_source_plugins", pgFile: "migrations/pgsql_v10.sql", myFile: "migrations/mysql_v10.sql"},
 }
 
 // migrate 幂等建表：先建 schema_migrations 台账，再按序执行尚未应用的迁移语句。

@@ -1308,7 +1308,7 @@ curl.exe -sS -X POST $BASE/v1/admin/market/resolve \
 <a id="get-market-sources"></a>
 #### GET /v1/admin/market/sources
 
-**用途**：列已登记市场源（不含 `plugins` 清单）。 **返回值**（200）：`MarketSource` 数组；`500`。
+**用途**：列已登记市场源；`plugins` 为最近一次识别结果的缓存（从未识别过的源为空，可点刷新）。 **返回值**（200）：`MarketSource` 数组；`500`。
 
 ```bash
 curl.exe -sS $BASE/v1/admin/market/sources -H "Authorization: Bearer $TOKEN"

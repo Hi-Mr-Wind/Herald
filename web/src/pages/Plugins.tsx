@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import type { MarketBatchResult, MarketPluginInfo, MarketSource, PluginInfo } from '../api/types';
 import { errOf, fmtTime, pretty } from '../lib/util';
@@ -189,6 +189,30 @@ export default function Plugins() {
       setBusyKey(null);
     }
   }
+
+  // 从未检查过的源（首次启动预置的默认源、升级上来的旧源）自动识别一次；
+  // 结果会写回 last_checked_at，所以不会重复触发。
+  const autoChecked = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const todo = sources.filter((s) => !s.last_checked_at && !autoChecked.current.has(s.id));
+    if (todo.length === 0) return;
+    todo.forEach((s) => autoChecked.current.add(s.id));
+    let cancelled = false;
+    void (async () => {
+      for (const s of todo) {
+        try {
+          await api.post('/v1/admin/market/sources/' + encodeURIComponent(s.id) + '/refresh');
+        } catch {
+          /* 识别失败原因已写回 last_error，界面照常展示 */
+        }
+        if (cancelled) return;
+      }
+      if (!cancelled) await loadSources(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sources, loadSources]);
 
   /** 下载安装 / 升级该插件。 */
   async function installPlugin(src: MarketSource, p: MarketPluginInfo) {
@@ -406,6 +430,13 @@ export default function Plugins() {
                 <div className="spacer" />
                 <span className="muted">上次检查：{fmtTime(s.last_checked_at)}</span>
                 <button
+                  className="mini"
+                  disabled={busyKey != null}
+                  onClick={() => void refreshSource(s.id)}
+                >
+                  {busyKey === 'refresh:' + s.id ? '刷新中…' : '刷新'}
+                </button>
+                <button
                   className="mini danger"
                   disabled={busyKey != null}
                   onClick={() => void removeSource(s)}
@@ -415,7 +446,7 @@ export default function Plugins() {
               </div>
               {s.last_error ? <div className="mk-source-err">上次检查失败：{s.last_error}</div> : null}
               {(s.plugins ?? []).length === 0 ? (
-                <div className="mk-empty-src">该源未识别到插件，可点「刷新」重新识别。</div>
+                <div className="mk-empty-src">该源未识别到插件，可点右上角「刷新」重新识别。</div>
               ) : (
                 <>
                   <div className="toolbar" style={{ marginBottom: 8 }}>
@@ -513,13 +544,7 @@ export default function Plugins() {
                                     : '安装中…'
                                   : act.label}
                               </button>
-                              <button
-                                className="mini"
-                                disabled={busyKey != null}
-                                onClick={() => void refreshSource(s.id)}
-                              >
-                                {refreshing ? '刷新中…' : '刷新'}
-                              </button>
+
                             </div>
                           </td>
                         </tr>

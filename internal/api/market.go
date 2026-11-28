@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -65,6 +66,18 @@ func (s *Server) registerMarketRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /v1/admin/market/sources/{id}", s.handleMarketDeleteSource)
 }
 
+// pluginListJSON 把插件清单序列化为缓存字符串（空清单存 "[]"，与"从未识别"区分）。
+func pluginListJSON(list []market.MarketPluginInfo) string {
+	if list == nil {
+		return "[]"
+	}
+	raw, err := json.Marshal(list)
+	if err != nil {
+		return "[]"
+	}
+	return string(raw)
+}
+
 // marketManager 返回市场操作用的插件管理器（nil 安全）。
 func (s *Server) marketManager() market.Installer {
 	if s.Manager == nil {
@@ -84,6 +97,13 @@ func toMarketSourceDTO(p store.PluginSource, plugins []market.MarketPluginInfo) 
 		LastError:     p.LastError,
 		LastCheckedAt: p.LastCheckedAt,
 		Plugins:       plugins,
+	}
+	// 列表接口不带 plugins 参数：回落到上次识别结果的缓存，避免每次打开市场都重下载归档。
+	if plugins == nil && p.PluginsJSON != "" {
+		var cached []market.MarketPluginInfo
+		if json.Unmarshal([]byte(p.PluginsJSON), &cached) == nil && len(cached) > 0 {
+			dto.Plugins = cached
+		}
 	}
 	if !p.CreatedAt.IsZero() {
 		t := p.CreatedAt
@@ -120,7 +140,7 @@ func (s *Server) handleMarketResolve(w http.ResponseWriter, r *http.Request) {
 	}, info.Plugins))
 }
 
-// handleMarketListSources GET /v1/admin/market/sources：列出已登记的 Git 源（不含插件清单）。
+// handleMarketListSources GET /v1/admin/market/sources：列出已登记的 Git 源；\n// plugins 取最近一次识别结果的缓存（从未识别过的源为空）。
 func (s *Server) handleMarketListSources(w http.ResponseWriter, r *http.Request) {
 	list, err := s.Store.ListPluginSources(r.Context())
 	if err != nil {
@@ -159,8 +179,27 @@ func (s *Server) handleMarketCreateSource(w http.ResponseWriter, r *http.Request
 		mapStoreErr(w, err)
 		return
 	}
+
+	// 登记后立刻识别一次：添加即能看到插件清单。识别失败只记 last_error，不影响登记。
+	now := time.Now()
+	rec.LastCheckedAt = &now
+	var identified []market.MarketPluginInfo
+	if info, _ := marketCli.Resolve(r.Context(), s.marketManager(), rec.URL); info != nil {
+		rec.LastError = info.LastError
+		rec.Host, rec.Owner, rec.Repo = info.Host, info.Owner, info.Repo
+		if !info.LastCheckedAt.IsZero() {
+			t := info.LastCheckedAt
+			rec.LastCheckedAt = &t
+		}
+		identified = info.Plugins
+		rec.PluginsJSON = pluginListJSON(identified)
+		if err := s.Store.UpdatePluginSource(r.Context(), rec); err != nil {
+			// 缓存写回失败不阻断登记：下次刷新会再写。
+			rec.LastError = strings.TrimSpace(rec.LastError)
+		}
+	}
 	s.audit(r, "market.source.create", "market", rec.ID, rec.URL)
-	writeJSON(w, http.StatusCreated, toMarketSourceDTO(rec, nil))
+	writeJSON(w, http.StatusCreated, toMarketSourceDTO(rec, identified))
 }
 
 // handleMarketRefreshSource POST /v1/admin/market/sources/{id}/refresh：
@@ -181,6 +220,7 @@ func (s *Server) handleMarketRefreshSource(w http.ResponseWriter, r *http.Reques
 		rec.LastError = info.LastError
 		rec.Host, rec.Owner, rec.Repo = info.Host, info.Owner, info.Repo
 		plugins = info.Plugins
+		rec.PluginsJSON = pluginListJSON(plugins)
 		if !info.LastCheckedAt.IsZero() {
 			t := info.LastCheckedAt
 			rec.LastCheckedAt = &t

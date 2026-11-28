@@ -1720,7 +1720,8 @@ func runContractTests(t *testing.T, s store.Store) {
 			t.Fatalf("GetPluginSource: %v", err)
 		}
 		if got.URL != src.URL || got.Host != "github" || got.Owner != "acme" || got.Repo != "push-plugins" ||
-			got.LastError != "" || got.LastCheckedAt != nil || got.CreatedAt.UnixMilli() != src.CreatedAt.UnixMilli() {
+			got.LastError != "" || got.LastCheckedAt != nil || got.PluginsJSON != "" ||
+			got.CreatedAt.UnixMilli() != src.CreatedAt.UnixMilli() {
 			t.Fatalf("源字段回读错误: %+v", got)
 		}
 
@@ -1741,6 +1742,7 @@ func runContractTests(t *testing.T, s store.Store) {
 			Host: "gitee", Owner: "acme", Repo: "push-plugins",
 			LastError:     "rate limited",
 			LastCheckedAt: &checked,
+			PluginsJSON:   `[{"id":"webhook","version":"1.0.0"}]`,
 			CreatedAt:     now.Add(-2 * time.Hour),
 		}
 		if err := s.UpdatePluginSource(ctx, upd); err != nil {
@@ -1751,7 +1753,8 @@ func runContractTests(t *testing.T, s store.Store) {
 			t.Fatalf("GetPluginSource 更新后: %v", err)
 		}
 		if got.URL != upd.URL || got.Host != "gitee" || got.LastError != "rate limited" ||
-			got.LastCheckedAt == nil || got.LastCheckedAt.UnixMilli() != checked.UnixMilli() {
+			got.LastCheckedAt == nil || got.LastCheckedAt.UnixMilli() != checked.UnixMilli() ||
+			got.PluginsJSON != upd.PluginsJSON {
 			t.Fatalf("UpdatePluginSource 应整行覆盖: %+v", got)
 		}
 

@@ -91,7 +91,7 @@ var allTables = []string{
 
 // migrateV8FreshAndIdempotent 在给定库上验证 v8 索引迁移：
 //  1. DROP 全部表 → Migrate 全新建齐（v1..v8 逐版本执行，含 v8 索引）；
-//  2. 台账 MAX(version)=8；
+//  2. 台账 MAX(version)=迁移列表末版；
 //  3. 逐一断言索引存在；
 //  4. 重复 Migrate 幂等（台账跳过）；删 v8 台账行重放 → 索引已存在不报错（IF NOT EXISTS /
 //     忽略重复错误路径），索引不重复。
@@ -119,7 +119,7 @@ func migrateV8FreshAndIdempotent(t *testing.T, driver, dsn string, check func(t 
 	if err := sqls.db.QueryRow("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").Scan(&maxVer); err != nil {
 		t.Fatalf("查迁移台账: %v", err)
 	}
-	// 期望等于迁移列表末版（当前 v9：assets；新增迁移时同步推进）。
+	// 期望等于迁移列表末版（当前 v10：plugin_source_plugins；新增迁移时同步推进）。
 	if want := len(migrations); maxVer != want {
 		t.Fatalf("台账 MAX(version) = %d, want %d", maxVer, want)
 	}
