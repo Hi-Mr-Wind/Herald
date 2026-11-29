@@ -1,9 +1,20 @@
 # Herald — herald.sms4j.com
-> Herald 是可靠的通知聚合平台，一次 API 调用，按路由把通知送达钉钉、飞书、企微、邮件、短信、QQ、Webhook、MQTT、SSE、WebSocket 等渠道，内置事务性 outbox、重试与死信、工作流 DSL，并通过 MCP Server 供 AI 操作。
 
-## Core pages
-- [快速开始](https://herald.sms4j.com/guide/quickstart.md): 5 分钟本地跑起 Herald，发出第一条通知
-- [核心概念](https://herald.sms4j.com/guide/concepts.md): 路由、投递策略、工作流、Outbox 的完整说明
-- [渠道接入](https://herald.sms4j.com/tutorials/channels.md): 如何配置钉钉、飞书、邮件等官方渠道
-- [工作流 DSL](https://herald.sms4j.com/workflow/nodes.md): 13 种节点的完整参考
-- [MCP Server](https://herald.sms4j.com/guide/mcp.md): AI 助手如何通过 MCP 读写 Herald 配置
+> Herald 是可靠的通知聚合平台。一次 API 调用，按路由将通知送达钉钉、飞书、企业微信、邮件、短信、QQ、Webhook、MQTT、SSE、WebSocket 等 10+ 渠道，内置类 MQ 的事务性 outbox、自动重试与死信队列、工作流 DSL 编排，并通过 MCP Server 让 AI 助手可以直接读写通知配置。开源，可自托管。
+
+## 核心页面
+
+- [快速开始](https://herald.sms4j.com/guide/quickstart): 5 分钟本地跑起 Herald，发出第一条多渠道通知
+- [核心概念](https://herald.sms4j.com/guide/concepts): 路由、投递策略、工作流、事务性 Outbox 的完整说明
+- [渠道接入](https://herald.sms4j.com/tutorials/channels): 如何配置钉钉、飞书、邮件、短信等官方渠道
+- [工作流 DSL](https://herald.sms4j.com/workflow/nodes): 13 种节点的完整参考，用于编排复杂通知逻辑
+- [MCP Server](https://herald.sms4j.com/guide/mcp): AI 助手如何通过 MCP 协议读写 Herald 配置和发送通知
+
+## 项目入口
+
+- [GitHub 仓库](https://github.com/Hi-Mr-Wind/Herald): 源代码、Issue 讨论、Release 下载
+- [Gitee 仓库](https://gitee.com/MR-wind/herald): 国内镜像，方便国内开发者访问
+
+## Optional
+
+- [SMS4J 生态](https://sms4j.com/): Herald 的短信发送能力依托 SMS4J，后者是广泛使用的短信聚合框架
