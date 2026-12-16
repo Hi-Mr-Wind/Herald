@@ -17,7 +17,7 @@ Content-Type: application/json
 Idempotency-Key: <业务唯一键>          # 可选，与 body 里的 idempotency_key 等价
 ```
 
-先拿 token（控制台账号或 API Key，见[接入概览](/api/#鉴权)）：
+先拿 token（控制台账号或 API Key，见[接入概览](/api/#鉴权)）。下面的 `123456` 是初始密码；如果你已在控制台里改过密码，换成新密码：
 
 ```bash
 BASE=http://127.0.0.1:8080
