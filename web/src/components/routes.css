@@ -63,7 +63,7 @@
 .sb-type-desc { font-size: 11px; color: var(--dim); line-height: 1.5; }
 
 .sb-issues {
-  border: 1px solid #7f1d1d; background: rgba(127, 29, 29, .14);
+  border: 1px solid rgba(224, 108, 117, .4); background: var(--bad-soft);
   border-radius: 8px; padding: 8px 12px; margin: 10px 0;
   font-size: 12px; color: var(--bad);
 }

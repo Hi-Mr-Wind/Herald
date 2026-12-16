@@ -6,6 +6,7 @@ import '@xyflow/react/dist/style.css';
 import './flow.css';
 import FlowNode from './FlowNode';
 import type { FlowNodeType, FlowEdgeType } from './types';
+import { useTheme } from '../../lib/theme';
 
 const nodeTypes = { flow: FlowNode };
 
@@ -25,6 +26,7 @@ export type FlowCanvasProps = {
 };
 
 function FlowCanvasInner(props: FlowCanvasProps) {
+  const dark = useTheme() === 'dark';
   return (
     <ReactFlow
       nodes={props.nodes}
@@ -47,9 +49,14 @@ function FlowCanvasInner(props: FlowCanvasProps) {
       minZoom={0.2}
       proOptions={{ hideAttribution: false }}
     >
-      <Background gap={18} color="#22334f" />
+      <Background gap={18} color={dark ? '#22334f' : '#c9d5e6'} />
       <Controls />
-      <MiniMap pannable zoomable nodeColor="#334155" maskColor="rgba(15,23,42,0.7)" />
+      <MiniMap
+        pannable
+        zoomable
+        nodeColor={dark ? '#334155' : '#9aaac0'}
+        maskColor={dark ? 'rgba(15,23,42,0.7)' : 'rgba(15,23,42,0.10)'}
+      />
     </ReactFlow>
   );
 }

@@ -14,6 +14,7 @@ import Account from './pages/Account';
 import Plugins from './pages/Plugins';
 import { getToken, logout, onUnauthorized } from './api/client';
 import { clearSession } from './lib/auth';
+import ThemeToggle from './components/ThemeToggle';
 import { useEffect } from 'react';
 
 const nav = [
@@ -89,6 +90,9 @@ export default function App() {
         </div>
       </aside>
       <main className="content">
+        <div className="content-bar">
+          <ThemeToggle />
+        </div>
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/channels" element={<Channels />} />

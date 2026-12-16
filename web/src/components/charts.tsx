@@ -3,23 +3,52 @@
 import { useMemo, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { MetricsBucket } from '../api/types';
+import { useTheme } from '../lib/theme';
 
-// —— 配色（与 styles.css 语义色保持一致；图表系列色为语义色，不参与大面积铺色） ——
+// —— 配色（与 styles.css 语义色保持一致；CSS 场景使用变量字符串，SVG 属性按当前主题取实际色值） ——
 export const SERIES = {
-  sent: '#4db883',
-  retried: '#d4a24c',
-  dead: '#e06c75',
+  sent: 'var(--chart-sent)',
+  retried: 'var(--chart-retried)',
+  dead: 'var(--chart-dead)',
 } as const;
 
 // 系统资源双轴配色：堆内存蓝色实线 / 协程数琥珀虚线（实虚由 strokeDasharray 区分，不单靠颜色）
 export const SYS_SERIES = {
-  heap: '#4d9be6',
-  gor: '#d4a24c',
+  heap: 'var(--chart-heap)',
+  gor: 'var(--chart-gor)',
 } as const;
 
-// 网格线减淡：仅 12% 不透明度的中性色，避免与数据系列抢对比度
-const AXIS_LINE = 'rgba(126, 140, 164, 0.12)';
-const AXIS_TEXT = '#7e8ca4';
+const PALETTE = {
+  light: {
+    sent: '#16855b',
+    retried: '#a5670a',
+    dead: '#c93b48',
+    heap: '#2563eb',
+    gor: '#a5670a',
+    axisLine: 'rgba(100, 116, 139, 0.22)',
+    axisText: '#5f6f86',
+    tipBg: '#ffffff',
+    tipBorder: '#d9e2ef',
+    tipText: '#172033',
+    pointStroke: '#ffffff',
+    track: 'rgba(15, 23, 42, 0.08)',
+  },
+  dark: {
+    sent: '#4db883',
+    retried: '#d4a24c',
+    dead: '#e06c75',
+    heap: '#4d9be6',
+    gor: '#d4a24c',
+    axisLine: 'rgba(126, 140, 164, 0.12)',
+    axisText: '#7e8ca4',
+    tipBg: '#16223a',
+    tipBorder: '#2a3a5c',
+    tipText: '#e3eaf5',
+    pointStroke: '#0b1220',
+    track: 'rgba(255, 255, 255, 0.05)',
+  },
+} as const;
+
 const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
 
 // —— 纯函数 ——
@@ -263,6 +292,7 @@ export interface TrendChartProps {
 export function TrendChart({ data, height = 260 }: TrendChartProps) {
   const model = useMemo(() => buildTrendModel(data, 800, height), [data, height]);
   const [hover, setHover] = useState<number | null>(null);
+  const c = PALETTE[useTheme()];
 
   if (!model) {
     return (
@@ -305,15 +335,15 @@ export function TrendChart({ data, height = 260 }: TrendChartProps) {
       {/* 横向网格与 y 刻度 */}
       {yTicks.map((t) => (
         <g key={'y' + t.v}>
-          <line x1={padL} x2={width - model.padR} y1={t.y} y2={t.y} stroke={AXIS_LINE} strokeWidth={1} />
-          <text x={padL - 8} y={t.y + 3.5} textAnchor="end" fontSize={10} fill={AXIS_TEXT} fontFamily={FONT}>
+          <line x1={padL} x2={width - model.padR} y1={t.y} y2={t.y} stroke={c.axisLine} strokeWidth={1} />
+          <text x={padL - 8} y={t.y + 3.5} textAnchor="end" fontSize={10} fill={c.axisText} fontFamily={FONT}>
             {t.label}
           </text>
         </g>
       ))}
       {/* x 刻度 */}
       {xTicks.map((t, i) => (
-        <text key={'x' + i} x={t.x} y={baseY + 16} textAnchor="middle" fontSize={10} fill={AXIS_TEXT} fontFamily={FONT}>
+        <text key={'x' + i} x={t.x} y={baseY + 16} textAnchor="middle" fontSize={10} fill={c.axisText} fontFamily={FONT}>
           {t.label}
         </text>
       ))}
@@ -321,40 +351,40 @@ export function TrendChart({ data, height = 260 }: TrendChartProps) {
       {n >= 2 && (
         <path
           d={linePath(points.map((p) => ({ x: p.x, y: p.ySent }))) + ` L ${points[n - 1].x.toFixed(2)} ${baseY} L ${points[0].x.toFixed(2)} ${baseY} Z`}
-          fill={SERIES.sent}
+          fill={c.sent}
           fillOpacity={0.1}
           stroke="none"
         />
       )}
       {/* 三条折线 */}
-      <path d={linePath(points.map((p) => ({ x: p.x, y: p.ySent })))} fill="none" stroke={SERIES.sent} strokeWidth={1.8} />
-      <path d={linePath(points.map((p) => ({ x: p.x, y: p.yRetried })))} fill="none" stroke={SERIES.retried} strokeWidth={1.5} />
-      <path d={linePath(points.map((p) => ({ x: p.x, y: p.yDead })))} fill="none" stroke={SERIES.dead} strokeWidth={1.5} />
+      <path d={linePath(points.map((p) => ({ x: p.x, y: p.ySent })))} fill="none" stroke={c.sent} strokeWidth={1.8} />
+      <path d={linePath(points.map((p) => ({ x: p.x, y: p.yRetried })))} fill="none" stroke={c.retried} strokeWidth={1.5} />
+      <path d={linePath(points.map((p) => ({ x: p.x, y: p.yDead })))} fill="none" stroke={c.dead} strokeWidth={1.5} />
       {/* 点标记（点少时恒显，保证单点可见） */}
       {n <= 80 &&
         points.map((p, i) => (
           <g key={'p' + i}>
-            <circle cx={p.x} cy={p.ySent} r={2.2} fill={SERIES.sent} />
-            <circle cx={p.x} cy={p.yRetried} r={1.8} fill={SERIES.retried} />
-            <circle cx={p.x} cy={p.yDead} r={1.8} fill={SERIES.dead} />
+            <circle cx={p.x} cy={p.ySent} r={2.2} fill={c.sent} />
+            <circle cx={p.x} cy={p.yRetried} r={1.8} fill={c.retried} />
+            <circle cx={p.x} cy={p.yDead} r={1.8} fill={c.dead} />
           </g>
         ))}
       {/* hover：竖线 + 提示框 */}
       {hp && (
         <g pointerEvents="none">
-          <line x1={hp.x} x2={hp.x} y1={padT} y2={baseY} stroke={AXIS_TEXT} strokeWidth={1} strokeDasharray="3 3" />
-          <circle cx={hp.x} cy={hp.ySent} r={3.4} fill={SERIES.sent} stroke="#0b1220" strokeWidth={1.2} />
-          <rect x={tipX} y={tipY} width={tipW} height={tipH} rx={6} fill="#16223a" stroke="#2a3a5c" strokeWidth={1} />
-          <text x={tipX + 10} y={tipY + 17} fontSize={10.5} fill="#e3eaf5" fontFamily={FONT}>
+          <line x1={hp.x} x2={hp.x} y1={padT} y2={baseY} stroke={c.axisText} strokeWidth={1} strokeDasharray="3 3" />
+          <circle cx={hp.x} cy={hp.ySent} r={3.4} fill={c.sent} stroke={c.pointStroke} strokeWidth={1.2} />
+          <rect x={tipX} y={tipY} width={tipW} height={tipH} rx={6} fill={c.tipBg} stroke={c.tipBorder} strokeWidth={1} />
+          <text x={tipX + 10} y={tipY + 17} fontSize={10.5} fill={c.tipText} fontFamily={FONT}>
             {fmtBucketTime(hp.bucket.t, model.spanSec)}
           </text>
-          <text x={tipX + 10} y={tipY + 33} fontSize={10.5} fill={SERIES.sent} fontFamily={FONT}>
+          <text x={tipX + 10} y={tipY + 33} fontSize={10.5} fill={c.sent} fontFamily={FONT}>
             发送 {hp.bucket.sent}
           </text>
-          <text x={tipX + 10} y={tipY + 48} fontSize={10.5} fill={SERIES.retried} fontFamily={FONT}>
+          <text x={tipX + 10} y={tipY + 48} fontSize={10.5} fill={c.retried} fontFamily={FONT}>
             重试 {hp.bucket.retried}
           </text>
-          <text x={tipX + 10} y={tipY + 63} fontSize={10.5} fill={SERIES.dead} fontFamily={FONT}>
+          <text x={tipX + 10} y={tipY + 63} fontSize={10.5} fill={c.dead} fontFamily={FONT}>
             死信 {hp.bucket.dead}
           </text>
         </g>
@@ -387,6 +417,7 @@ export interface ResourceChartProps {
 export function ResourceChart({ data, height = 260 }: ResourceChartProps) {
   const model = useMemo(() => buildResourceModel(data, 800, height), [data, height]);
   const [hover, setHover] = useState<number | null>(null);
+  const c = PALETTE[useTheme()];
 
   if (!model) {
     return (
@@ -429,21 +460,21 @@ export function ResourceChart({ data, height = 260 }: ResourceChartProps) {
       {/* 横向网格与左轴刻度（堆内存 MB） */}
       {yTicks.map((t) => (
         <g key={'yh' + t.v}>
-          <line x1={padL} x2={width - padR} y1={t.y} y2={t.y} stroke={AXIS_LINE} strokeWidth={1} />
-          <text x={padL - 8} y={t.y + 3.5} textAnchor="end" fontSize={10} fill={AXIS_TEXT} fontFamily={FONT}>
+          <line x1={padL} x2={width - padR} y1={t.y} y2={t.y} stroke={c.axisLine} strokeWidth={1} />
+          <text x={padL - 8} y={t.y + 3.5} textAnchor="end" fontSize={10} fill={c.axisText} fontFamily={FONT}>
             {t.label}
           </text>
         </g>
       ))}
       {/* 右轴刻度（协程数） */}
       {yTicksRight.map((t) => (
-        <text key={'yg' + t.v} x={width - padR + 8} y={t.y + 3.5} textAnchor="start" fontSize={10} fill={AXIS_TEXT} fontFamily={FONT}>
+        <text key={'yg' + t.v} x={width - padR + 8} y={t.y + 3.5} textAnchor="start" fontSize={10} fill={c.axisText} fontFamily={FONT}>
           {t.label}
         </text>
       ))}
       {/* x 刻度 */}
       {xTicks.map((t, i) => (
-        <text key={'x' + i} x={t.x} y={baseY + 16} textAnchor="middle" fontSize={10} fill={AXIS_TEXT} fontFamily={FONT}>
+        <text key={'x' + i} x={t.x} y={baseY + 16} textAnchor="middle" fontSize={10} fill={c.axisText} fontFamily={FONT}>
           {t.label}
         </text>
       ))}
@@ -451,17 +482,17 @@ export function ResourceChart({ data, height = 260 }: ResourceChartProps) {
       {n >= 2 && (
         <path
           d={linePath(points.map((p) => ({ x: p.x, y: p.yHeap }))) + ` L ${points[n - 1].x.toFixed(2)} ${baseY} L ${points[0].x.toFixed(2)} ${baseY} Z`}
-          fill={SYS_SERIES.heap}
+          fill={c.heap}
           fillOpacity={0.1}
           stroke="none"
         />
       )}
       {/* 堆内存实线 + 协程数虚线（双轴/双色） */}
-      <path d={linePath(points.map((p) => ({ x: p.x, y: p.yHeap })))} fill="none" stroke={SYS_SERIES.heap} strokeWidth={1.8} />
+      <path d={linePath(points.map((p) => ({ x: p.x, y: p.yHeap })))} fill="none" stroke={c.heap} strokeWidth={1.8} />
       <path
         d={linePath(points.map((p) => ({ x: p.x, y: p.yGor })))}
         fill="none"
-        stroke={SYS_SERIES.gor}
+        stroke={c.gor}
         strokeWidth={1.5}
         strokeDasharray="5 4"
       />
@@ -469,24 +500,24 @@ export function ResourceChart({ data, height = 260 }: ResourceChartProps) {
       {n <= 80 &&
         points.map((p, i) => (
           <g key={'p' + i}>
-            <circle cx={p.x} cy={p.yHeap} r={2.2} fill={SYS_SERIES.heap} />
-            <circle cx={p.x} cy={p.yGor} r={1.8} fill={SYS_SERIES.gor} />
+            <circle cx={p.x} cy={p.yHeap} r={2.2} fill={c.heap} />
+            <circle cx={p.x} cy={p.yGor} r={1.8} fill={c.gor} />
           </g>
         ))}
       {/* hover：竖线 + 提示框 */}
       {hp && (
         <g pointerEvents="none">
-          <line x1={hp.x} x2={hp.x} y1={padT} y2={baseY} stroke={AXIS_TEXT} strokeWidth={1} strokeDasharray="3 3" />
-          <circle cx={hp.x} cy={hp.yHeap} r={3.4} fill={SYS_SERIES.heap} stroke="#0b1220" strokeWidth={1.2} />
-          <circle cx={hp.x} cy={hp.yGor} r={3.4} fill={SYS_SERIES.gor} stroke="#0b1220" strokeWidth={1.2} />
-          <rect x={tipX} y={tipY} width={tipW} height={tipH} rx={6} fill="#16223a" stroke="#2a3a5c" strokeWidth={1} />
-          <text x={tipX + 10} y={tipY + 17} fontSize={10.5} fill="#e3eaf5" fontFamily={FONT}>
+          <line x1={hp.x} x2={hp.x} y1={padT} y2={baseY} stroke={c.axisText} strokeWidth={1} strokeDasharray="3 3" />
+          <circle cx={hp.x} cy={hp.yHeap} r={3.4} fill={c.heap} stroke={c.pointStroke} strokeWidth={1.2} />
+          <circle cx={hp.x} cy={hp.yGor} r={3.4} fill={c.gor} stroke={c.pointStroke} strokeWidth={1.2} />
+          <rect x={tipX} y={tipY} width={tipW} height={tipH} rx={6} fill={c.tipBg} stroke={c.tipBorder} strokeWidth={1} />
+          <text x={tipX + 10} y={tipY + 17} fontSize={10.5} fill={c.tipText} fontFamily={FONT}>
             {fmtBucketTime(hp.p.t, model.spanSec)}
           </text>
-          <text x={tipX + 10} y={tipY + 33} fontSize={10.5} fill={SYS_SERIES.heap} fontFamily={FONT}>
+          <text x={tipX + 10} y={tipY + 33} fontSize={10.5} fill={c.heap} fontFamily={FONT}>
             堆内存 {hp.p.heap_mb.toFixed(1)} MB
           </text>
-          <text x={tipX + 10} y={tipY + 48} fontSize={10.5} fill={SYS_SERIES.gor} fontFamily={FONT}>
+          <text x={tipX + 10} y={tipY + 48} fontSize={10.5} fill={c.gor} fontFamily={FONT}>
             协程 {hp.p.goroutines}
           </text>
         </g>
@@ -568,8 +599,9 @@ export interface SparklineProps {
 }
 
 /** 吞吐迷你走势图：折线 + 浅面积 + 末点标记，空数据显示「暂无数据」。 */
-export function Sparkline({ values, width = 220, height = 48, color = SERIES.sent }: SparklineProps) {
+export function Sparkline({ values, width = 220, height = 48, color }: SparklineProps) {
   const model = useMemo(() => buildSparkModel(values, width, height), [values, width, height]);
+  const stroke = color ?? PALETTE[useTheme()].sent;
   if (!model) {
     return (
       <div className="chart-empty spark-empty" role="status">
@@ -585,17 +617,17 @@ export function Sparkline({ values, width = 220, height = 48, color = SERIES.sen
       role="img"
       aria-label="吞吐走势"
     >
-      {model.areaPath && <path d={model.areaPath} fill={color} fillOpacity={0.12} stroke="none" />}
+      {model.areaPath && <path d={model.areaPath} fill={stroke} fillOpacity={0.12} stroke="none" />}
       <path
         d={model.linePath}
         fill="none"
-        stroke={color}
+        stroke={stroke}
         strokeWidth={1.6}
         strokeLinejoin="round"
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
       />
-      <circle cx={model.lastX} cy={model.lastY} r={2.4} fill={color} />
+      <circle cx={model.lastX} cy={model.lastY} r={2.4} fill={stroke} />
     </svg>
   );
 }
@@ -609,6 +641,7 @@ export interface ChannelBarProps {
 
 /** 渠道迷你条形：sent / dead 双行对比，共享同一比例尺（max(sent, dead, 1)）。 */
 export function ChannelBar({ sent, dead, width = 120 }: ChannelBarProps) {
+  const c = PALETTE[useTheme()];
   const max = Math.max(sent, dead, 1);
   const h = 16;
   const barH = 5;
@@ -623,10 +656,10 @@ export function ChannelBar({ sent, dead, width = 120 }: ChannelBarProps) {
       aria-label={`发送 ${sent}，死信 ${dead}`}
     >
       <title>{`发送 ${sent} / 死信 ${dead}`}</title>
-      <rect x={0} y={1} width={width} height={barH} rx={2} fill="#ffffff" fillOpacity={0.05} />
-      <rect x={0} y={h - barH - 1} width={width} height={barH} rx={2} fill="#ffffff" fillOpacity={0.05} />
-      <rect x={0} y={1} width={wSent} height={barH} rx={2} fill={SERIES.sent} fillOpacity={0.85} />
-      <rect x={0} y={h - barH - 1} width={wDead} height={barH} rx={2} fill={SERIES.dead} fillOpacity={0.85} />
+      <rect x={0} y={1} width={width} height={barH} rx={2} fill={c.track} />
+      <rect x={0} y={h - barH - 1} width={width} height={barH} rx={2} fill={c.track} />
+      <rect x={0} y={1} width={wSent} height={barH} rx={2} fill={c.sent} fillOpacity={0.85} />
+      <rect x={0} y={h - barH - 1} width={wDead} height={barH} rx={2} fill={c.dead} fillOpacity={0.85} />
     </svg>
   );
 }

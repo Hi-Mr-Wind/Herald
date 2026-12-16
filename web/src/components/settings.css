@@ -55,7 +55,7 @@
 .pill.ai-badge-rules { background: rgba(126, 140, 164, .12); color: var(--dim); border-color: rgba(126, 140, 164, .3); }
 .pill.ai-badge-llm {
   background: var(--acc);
-  color: #0b1220;
+  color: var(--on-acc);
   border-color: var(--acc);
   box-shadow: 0 0 0 3px var(--acc-soft);
   font-weight: 600;
@@ -92,6 +92,6 @@
 .ai-progress-stage { margin-left: 8px; color: var(--dim); font-size: 10.5px; }
 .ai-progress-detail {
   margin: 4px 0 0; padding: 6px 8px; max-height: 140px; overflow: auto;
-  background: #0a101d; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px;
   font-size: 11px; white-space: pre-wrap; word-break: break-word;
 }

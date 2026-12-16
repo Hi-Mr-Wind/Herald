@@ -8,7 +8,7 @@
   position: relative; /* 空画布引导卡定位基准 */
 }
 .flow-canvas .react-flow__background {
-  background: #111c33;
+  background: var(--canvas-bg);
 }
 .flow-canvas .react-flow__controls button {
   background: var(--card);

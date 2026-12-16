@@ -670,7 +670,7 @@ export default function Plugins() {
           className="mk-modal-backdrop"
           onClick={() => setReadme(null)}
           style={{
-            position: 'fixed', inset: 0, background: 'rgba(5,10,20,.72)', zIndex: 80,
+            position: 'fixed', inset: 0, background: 'var(--backdrop)', zIndex: 80,
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
           }}
         >
@@ -682,7 +682,7 @@ export default function Plugins() {
             <div
               className="toolbar"
               style={{
-                margin: 0, padding: '12px 18px', borderBottom: '1px solid #24324d',
+                margin: 0, padding: '12px 18px', borderBottom: '1px solid var(--line)',
                 justifyContent: 'space-between', alignItems: 'center',
               }}
             >
