@@ -64,6 +64,9 @@ code { font-family: var(--mono); font-size: 12px; }
 .sidebar nav a.active { background: var(--acc-soft); color: var(--acc); border-left-color: var(--acc); }
 .sidebar nav a:hover { color: var(--fg); }
 .sidebar .foot { margin-top: 24px; padding: 0 10px; font-size: 11px; color: var(--dim); }
+.sidebar .foot a { display: block; padding: 3px 0; color: var(--dim); text-decoration: none; }
+.sidebar .foot a:hover { color: var(--fg); }
+.sidebar .foot .foot-site { color: var(--acc); margin-bottom: 2px; }
 
 .content { flex: 1; padding: 22px 26px; min-width: 0; }
 .page-title { font-size: 17px; font-weight: 600; margin-bottom: 14px; }

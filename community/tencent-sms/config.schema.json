@@ -1,0 +1,51 @@
+{
+  "title": "腾讯云短信渠道配置",
+  "description": "腾讯云短信服务 SendSms（2021-01-11）配置。短信正文由已审核的模板与模板参数决定。",
+  "type": "object",
+  "required": ["secret_id", "secret_key", "sdk_app_id", "sign_name", "template_id"],
+  "properties": {
+    "secret_id": {
+      "type": "string",
+      "title": "SecretId",
+      "description": "腾讯云 API 密钥 SecretId，建议使用仅授予短信权限的子账号。"
+    },
+    "secret_key": {
+      "type": "string",
+      "title": "SecretKey",
+      "description": "腾讯云 API 密钥 SecretKey，用于派生 TC3 签名密钥。",
+      "x-secret": true
+    },
+    "sdk_app_id": {
+      "type": "string",
+      "title": "SDK AppID",
+      "description": "短信应用 SDK AppID（SmsSdkAppId），例如 1400xxxxxx。"
+    },
+    "sign_name": {
+      "type": "string",
+      "title": "短信签名",
+      "description": "已审核通过的签名内容（SignName）。"
+    },
+    "template_id": {
+      "type": "string",
+      "title": "模板 ID",
+      "description": "已审核通过的模板 ID；可在 payload.template_id 中覆盖。"
+    },
+    "param_keys": {
+      "type": "string",
+      "title": "模板参数顺序（可选）",
+      "description": "逗号分隔，例如 code,expire。payload.template_params 为对象或 variables 有多个变量时，按此顺序整理为数组。"
+    },
+    "region": {
+      "type": "string",
+      "title": "地域",
+      "default": "ap-guangzhou",
+      "description": "X-TC-Region，默认 ap-guangzhou。"
+    },
+    "endpoint": {
+      "type": "string",
+      "title": "接口地址",
+      "default": "https://sms.tencentcloudapi.com/",
+      "description": "通常无需修改；修改为其他域名时需同时调整 plugin.yaml 的 hosts 白名单。"
+    }
+  }
+}

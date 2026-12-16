@@ -282,9 +282,13 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 // hosted 连接端点（/sse、/ws —— 渠道级 token 鉴权在 hosted 运行时内做）、
 // 资产公开读（GET /v1/assets/{id} —— 前端 <img> 直连；POST /v1/assets 不在
 // 此列：前缀带尾斜杠，/v1/assets 本体仍鉴权）。
+//
+// 管理台 public/ 下的根级品牌资源（logo/icon/favicon）必须免鉴权：登录页在
+// 拿到 token 之前就要显示 logo，浏览器也不会给 <img>/favicon 带 Bearer 头。
 func authWhitelisted(path string) bool {
 	switch path {
-	case "/healthz", "/v1/auth/login", "/", "/admin", "/favicon.ico", "/favicon.svg":
+	case "/healthz", "/v1/auth/login", "/", "/admin",
+		"/favicon.ico", "/favicon.svg", "/logo.svg", "/logo-dark.svg", "/icon.svg":
 		return true
 	}
 	if strings.HasPrefix(path, hosted.SSEPathPrefix) || strings.HasPrefix(path, hosted.WSPathPrefix) {

@@ -3,6 +3,37 @@
 本仓库同时是 Herald 的**社区插件发布地**。这里放由社区提交、与官方插件同规格的渠道插件；
 安装、升级、权限模型、签名机制与 `plugins/` 下的官方插件完全一致。
 
+## 已收录插件 · 短信
+
+首批短信厂商插件参照 [sms4j](https://gitee.com/dromara/sms4j) 3.3.6 的协议实现移植为
+Herald 的独立社区插件。每个厂商一个目录、一个 `plugin-id`，可单独安装、启用、禁用和升级。
+短信正文由各厂商**已审核的模板**决定；插件负责鉴权签名、模板参数组装、响应判定与可重试分类。
+
+| 插件 id | 名称 | 协议 / 鉴权 | 主要配置 |
+|---|---|---|---|
+| `aliyun-sms` | 阿里云短信 | `SendSms` RPC，HMAC-SHA1 | AccessKey ID/Secret、签名名称、模板 Code |
+| `tencent-sms` | 腾讯云短信 | `SendSms`（2021-01-11），TC3-HMAC-SHA256 | SecretId/SecretKey、SDK AppID、签名、模板 ID |
+| `huawei-sms` | 华为云短信 | `/sms/batchSendSms/v1`，X-WSSE（SHA-256） | APP Key/Secret、签名通道号、模板 ID、APP 接入地址 |
+| `qiniu-sms` | 七牛云短信 | `POST /v1/message`，Qiniu HMAC-SHA1 | AccessKey/SecretKey、签名 ID、模板 ID |
+| `yunpian-sms` | 云片短信 | `/v2/sms/tpl_single_send.json`，API Key | API Key、模板 ID |
+| `netease-sms` | 网易云信短信 | `/sms/sendtemplate.action`，SHA-1 CheckSum | AppKey/AppSecret、模板 ID |
+
+统一输入约定（各插件 README 有完整示例）：
+
+- 接收方取 `msg.target`；也可以只配渠道 `default_target`，一次投递一个手机号。
+- `payload.template_id` 可覆盖渠道配置的 `template_id`。
+- 模板变量优先取 `payload.template_params`，其次取 `msg.variables`；都没有时把
+  `payload.content || payload.title || "通知"` 填入 `template_name`（默认 `code`）变量。
+  - 阿里云、七牛、云片使用命名变量；数组形式的 `template_params` 需配 `param_keys`。
+  - 腾讯云、华为云、网易云信使用有序参数数组；对象形式或 `msg.variables` 多变量时需配
+    `param_keys`（逗号分隔）指定取值顺序。
+
+> 七牛插件按当前官方 Go SDK 对齐为 `POST /v1/message` 并携带 `signature_id`，
+> 以修复 sms4j 3.3.6 旧实现缺少签名 ID 且路径与官方 SDK 不一致的问题。
+
+安装方式：管理台「插件 → 市场」填本仓库地址即可识别 `community/` 下插件；
+也可以把某个 `community/<id>/` 复制到运行目录的 `plugins/` 下重启加载。
+
 ## 目录约定
 
 ```

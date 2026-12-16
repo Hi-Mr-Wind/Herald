@@ -116,7 +116,7 @@ flowchart LR
 | 权限 | 注入的宿主能力 | 不声明的后果 |
 |---|---|---|
 | `http: true` | `host.http.get/post/put/del/request`：脚本碰网络的唯一出口，SSRF 防护、`hosts` 白名单、超时、审计都在宿主执行 | 拿不到 `host.http` |
-| `crypto: [hmac-sha256]` | `host.crypto.hmac_sha256` / `hmac_sha256_base64` / `sha256` / `base64_encode` / `base64_decode` | 拿不到 `host.crypto`，签名得自己拼（不推荐） |
+| `crypto: [hmac-sha256]` | `host.crypto.hmac_sha256` / `hmac_sha256_base64` / `hmac_sha1` / `hmac_sha1_base64` / `sha256` / `sha256_base64` / `sha1` / `base64_encode` / `base64_decode` / `hmac`（通用：sha1/sha256、hex/base64 密钥、hex/base64/base64url 输出） | 拿不到 `host.crypto`，签名得自己拼（不推荐） |
 | `smtp: true` | `host.smtp.send({server, from, to, subject, text, html})` | 发不了邮件 |
 | `mqtt: true` | `host.mqtt.publish({host, port, topic, payload, qos, retain, tls, …})` | 发不了 MQTT |
 | `render: true` | `host.render(tpl, data)`：内核模板引擎，函数 `json` / `default` / `lower` / `upper` / `trim` | 拿不到 `host.render` |

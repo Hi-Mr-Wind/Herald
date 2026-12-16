@@ -1,0 +1,46 @@
+{
+  "title": "七牛云短信渠道配置",
+  "description": "七牛云云短信发送接口（POST /v1/message）配置。",
+  "type": "object",
+  "required": ["access_key_id", "access_key_secret", "signature_id", "template_id"],
+  "properties": {
+    "access_key_id": {
+      "type": "string",
+      "title": "AccessKey",
+      "description": "七牛云账号的 AccessKey。"
+    },
+    "access_key_secret": {
+      "type": "string",
+      "title": "SecretKey",
+      "description": "七牛云账号的 SecretKey，用于 HMAC-SHA1 请求签名。",
+      "x-secret": true
+    },
+    "signature_id": {
+      "type": "string",
+      "title": "签名 ID",
+      "description": "七牛云短信控制台已审核通过的签名 ID（signature_id）。"
+    },
+    "template_id": {
+      "type": "string",
+      "title": "模板 ID",
+      "description": "已审核通过的模板 ID；可在 payload.template_id 中覆盖。"
+    },
+    "template_name": {
+      "type": "string",
+      "title": "单变量模板参数名",
+      "default": "code",
+      "description": "payload 未提供 template_params 或 variables 时，把消息正文填入这个模板变量。"
+    },
+    "param_keys": {
+      "type": "string",
+      "title": "模板参数顺序（可选）",
+      "description": "逗号分隔，例如 code,expire。payload.template_params 为数组或 variables 有多个变量时，按此顺序取键。"
+    },
+    "endpoint": {
+      "type": "string",
+      "title": "接口地址",
+      "default": "https://sms.qiniuapi.com/v1/message",
+      "description": "通常无需修改；修改为其他域名时需同时调整 plugin.yaml 的 hosts 白名单。"
+    }
+  }
+}

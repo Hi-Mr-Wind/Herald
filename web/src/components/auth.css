@@ -681,7 +681,7 @@
   text-align: center;
 }
 
-/* 右下角版权 / 版本小字 */
+/* 右下角版权 / 版本 / 官网小字 */
 .login-foot {
   position: absolute;
   right: 26px;
@@ -692,6 +692,14 @@
   letter-spacing: 0.3px;
   pointer-events: none;
 }
+/* 官网链接：容器默认 pointer-events:none，链接需单独恢复可点击 */
+.login-foot a {
+  pointer-events: auto;
+  color: #7d8db0;
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(125, 141, 176, 0.45);
+}
+.login-foot a:hover { color: var(--a-acc); border-bottom-color: currentColor; }
 
 /* 窄屏（<900px）：隐藏左栏，折叠为单栏居中卡片 */
 @media (max-width: 900px) {

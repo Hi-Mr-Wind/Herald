@@ -1,12 +1,12 @@
 ---
 title: 调用 API 发送消息
-description: 发送一条通知的完整指南：全部字段的带注释示例、返回值示例，以及 curl / Python / Go / Java / JavaScript 五种语言的客户端代码。
+description: 发送一条通知的完整指南：全部字段的带注释示例、返回值示例，以及 Java / JavaScript / Go / Python / curl 五种复制即用的客户端代码。
 ---
 
 # 调用 API 发送消息
 
 > 业务系统对接 Herald 只需要记住两件事：`POST /v1/notify` 发消息，`GET /v1/messages/{id}` 查结果。
-> 这一页给出**全部字段的可复制示例**（带注释）、**每种返回值的含义**，以及五种语言的完整客户端代码。
+> 这一页给出**全部字段的带注释示例**、**每种返回值的含义**，以及 Java（优先）、JavaScript、Go、Python、curl 五种**复制即用**的完整客户端代码。
 
 ## 端点与鉴权
 
@@ -176,69 +176,114 @@ curl -sS -X POST "$BASE/v1/notify" \
 
 4xx **不要重试**（改请求）；5xx 与连接错误按指数退避重试，且**沿用同一个幂等键**。详见[错误与重试](/api/errors)。
 
-## 多语言客户端
+## 多语言客户端（复制即用）
 
-四个客户端示例行为一致：环境变量取 `BASE` / `TOKEN`，带幂等键，打印状态码与响应体，只在 5xx/网络错误时重试；`curl` 那条只演示一次请求。
+下面五段都是**自包含可运行**的完整示例，用的是快速开始里建好的 `r-demo` 路由：
 
-### curl
+- 默认 `BASE=http://127.0.0.1:8080`，默认 `ROUTE_ID=r-demo`，都可用环境变量覆盖；
+- 只需要设置环境变量 `TOKEN`（登录拿到的会话 token，或控制台签发的 API Key）；
+- 点代码块右上角的复制按钮，粘贴保存对应文件名即可运行；
+- 返回 `202` 表示已入队，响应体里的 `message_id` 用来查回执。生产接入请自行加上超时、重试（**沿用同一个幂等键**）与凭据管理，见[错误与重试](/api/errors)。
+
+| 语言 | 保存为 | 运行命令 | 依赖 |
+|---|---|---|---|
+| Java 11+ | `Notify.java` | `java Notify.java` | 无（官方 `java.net.http`） |
+| JavaScript | `notify.mjs` | `node notify.mjs` | Node 18+（内置 `fetch`） |
+| Go | `notify.go` | `go run notify.go` | Go 1.18+ |
+| Python | `notify.py` | `python notify.py` | Python 3.7+ 标准库 |
+| curl | — | 直接粘贴 | curl |
+
+### Java（Java 11+，单文件，零依赖）
+
+保存为 `Notify.java`（UTF-8），设置 `TOKEN` 后运行：
 
 ```bash
-curl -sS -X POST "$BASE/v1/notify" \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: order-1001" \
-  -d '{
-    "app_id": "billing",
-    "route_id": "r-order",
-    "priority": "high",
-    "payload": { "title": "支付超时", "content": "订单 A1024 支付超时" }
-  }'
+export TOKEN="你的 token"     # Windows PowerShell: $env:TOKEN = "你的 token"
+java Notify.java
 ```
 
-### Python（requests）
+```java
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 
-```python
-import os, time, requests
+public class Notify {
+    public static void main(String[] args) throws Exception {
+        String base = env("BASE", "http://127.0.0.1:8080");
+        String token = env("TOKEN", "");
+        if (token.isEmpty()) {
+            throw new IllegalStateException("请先设置环境变量 TOKEN");
+        }
 
-BASE = os.environ["BASE"]
-TOKEN = os.environ["TOKEN"]
+        // 请求体：字段说明见本页「全部字段」，按业务替换即可
+        String body = "{"
+            + "\"route_id\":\"" + env("ROUTE_ID", "r-demo") + "\","
+            + "\"idempotency_key\":\"java-demo-1\","   // 同一次业务重试请保持不变
+            + "\"priority\":\"high\","
+            + "\"payload\":{\"title\":\"hello from Java\",\"content\":\"first notification\"}"
+            + "}";
 
-payload = {
-    "app_id": "billing",
-    "route_id": "r-order",
-    "idempotency_key": "order-1001",   # 重试时保持不变
-    "priority": "high",
-    "payload": {"title": "支付超时", "content": "订单 A1024 支付超时"},
+        HttpRequest req = HttpRequest.newBuilder()
+            .uri(URI.create(base + "/v1/notify"))
+            .timeout(Duration.ofSeconds(10))
+            .header("Authorization", "Bearer " + token)
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body))
+            .build();
+
+        HttpResponse<String> resp = HttpClient.newHttpClient()
+            .send(req, HttpResponse.BodyHandlers.ofString());
+
+        System.out.println("HTTP " + resp.statusCode()); // 202=已入队；200=幂等命中/预演
+        System.out.println(resp.body());                 // {"message_id":"msg_…",...}
+    }
+
+    static String env(String key, String def) {
+        String v = System.getenv(key);
+        return (v == null || v.isBlank()) ? def : v;
+    }
 }
-
-for attempt in range(4):
-    try:
-        resp = requests.post(
-            f"{BASE}/v1/notify",
-            headers={
-                "Authorization": f"Bearer {TOKEN}",
-                "Idempotency-Key": payload["idempotency_key"],
-            },
-            json=payload,
-            timeout=10,
-        )
-    except requests.RequestException as e:
-        last_err = e
-    else:
-        if resp.status_code in (200, 202):
-            print(resp.status_code, resp.json())   # 202=已入队；200=幂等命中/去重/预演
-            break
-        if resp.status_code < 500:
-            raise RuntimeError(f"{resp.status_code} {resp.text}")  # 4xx 改请求，别重试
-        last_err = RuntimeError(f"{resp.status_code} {resp.text}")
-    time.sleep(0.2 * (2 ** attempt))
-else:
-    raise RuntimeError(f"发送失败: {last_err}")
 ```
 
-### Go（net/http）
+### JavaScript（Node 18+，无需安装依赖）
+
+保存为 `notify.mjs`，设置 `TOKEN` 后运行 `node notify.mjs`：
+
+```javascript
+// notify.mjs —— 运行：TOKEN=你的token node notify.mjs
+const base = process.env.BASE || 'http://127.0.0.1:8080';
+const token = process.env.TOKEN;
+if (!token) throw new Error('请先设置环境变量 TOKEN');
+
+const res = await fetch(`${base}/v1/notify`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    route_id: process.env.ROUTE_ID || 'r-demo',
+    idempotency_key: 'js-demo-1', // 同一次业务重试请保持不变
+    priority: 'high',
+    payload: { title: 'hello from JavaScript', content: 'first notification' },
+  }),
+});
+
+console.log('HTTP', res.status, await res.text()); // 202=已入队；200=幂等命中/预演
+```
+
+::: tip 浏览器里调用
+同一段 `fetch` 代码在浏览器也能用，但你的页面与 Herald 不同源时需要处理 CORS；生产环境建议由自己的服务端调用，别把 token 放进前端。
+:::
+
+### Go（标准库，无需第三方包）
+
+保存为 `notify.go`，设置 `TOKEN` 后运行 `go run notify.go`：
 
 ```go
+// notify.go —— 运行：TOKEN=你的token go run notify.go
 package main
 
 import (
@@ -251,162 +296,94 @@ import (
 	"time"
 )
 
-type Target struct {
-	Kind string `json:"kind"`
-	ID   string `json:"id"`
-}
-
-type NotifyRequest struct {
-	AppID          string            `json:"app_id,omitempty"`
-	RouteID        string            `json:"route_id"`
-	IdempotencyKey string            `json:"idempotency_key,omitempty"`
-	Format         string            `json:"format,omitempty"`
-	Priority       string            `json:"priority,omitempty"`
-	TTL            string            `json:"ttl,omitempty"`
-	Targets        []Target          `json:"targets,omitempty"`
-	Payload        map[string]any    `json:"payload,omitempty"`
-	Variables      map[string]string `json:"variables,omitempty"`
-	Metadata       map[string]string `json:"metadata,omitempty"`
+func env(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
 }
 
 func main() {
-	base, token := os.Getenv("BASE"), os.Getenv("TOKEN")
-	reqBody := NotifyRequest{
-		AppID:          "billing",
-		RouteID:        "r-order",
-		IdempotencyKey: "order-1001",
-		Priority:       "high",
-		Payload:        map[string]any{"title": "支付超时", "content": "订单 A1024 支付超时"},
+	token := os.Getenv("TOKEN")
+	if token == "" {
+		fmt.Fprintln(os.Stderr, "请先设置环境变量 TOKEN")
+		os.Exit(1)
 	}
-	body, _ := json.Marshal(reqBody)
 
-	client := &http.Client{Timeout: 10 * time.Second}
-	var lastErr error
-	for attempt := 0; attempt < 4; attempt++ {
-		req, _ := http.NewRequest(http.MethodPost, base+"/v1/notify", bytes.NewReader(body))
-		req.Header.Set("Authorization", "Bearer "+token)
-		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Idempotency-Key", reqBody.IdempotencyKey) // 重试沿用同一个键
+	body, _ := json.Marshal(map[string]any{
+		"route_id":        env("ROUTE_ID", "r-demo"),
+		"idempotency_key": "go-demo-1", // 同一次业务重试请保持不变
+		"priority":        "high",
+		"payload":         map[string]any{"title": "hello from Go", "content": "first notification"},
+	})
 
-		resp, err := client.Do(req)
-		if err != nil {
-			lastErr = err
-		} else {
-			raw, _ := io.ReadAll(resp.Body)
-			resp.Body.Close()
-			switch {
-			case resp.StatusCode == http.StatusAccepted || resp.StatusCode == http.StatusOK:
-				fmt.Println(resp.StatusCode, string(raw))
-				return
-			case resp.StatusCode < 500:
-				panic(fmt.Sprintf("%d %s", resp.StatusCode, raw)) // 4xx 不重试
-			default:
-				lastErr = fmt.Errorf("%d %s", resp.StatusCode, raw)
-			}
-		}
-		time.Sleep(time.Duration(200*(1<<attempt)) * time.Millisecond)
+	req, _ := http.NewRequest(http.MethodPost, env("BASE", "http://127.0.0.1:8080")+"/v1/notify", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "请求失败:", err)
+		os.Exit(1)
 	}
-	panic(lastErr)
+	defer resp.Body.Close()
+
+	out, _ := io.ReadAll(resp.Body)
+	fmt.Println("HTTP", resp.StatusCode) // 202=已入队；200=幂等命中/预演
+	fmt.Println(string(out))             // {"message_id":"msg_…",...}
 }
 ```
 
-### Java（Java 11+，无第三方依赖）
+### Python（只用标准库）
 
-```java
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
+保存为 `notify.py`，设置 `TOKEN` 后运行 `python notify.py`：
 
-public class Notify {
-    public static void main(String[] args) throws Exception {
-        String base  = System.getenv("BASE");
-        String token = System.getenv("TOKEN");
+```python
+# notify.py —— 运行：TOKEN=你的token python notify.py
+import json
+import os
+import urllib.error
+import urllib.request
 
-        String body = "{"
-            + "\"app_id\":\"billing\","
-            + "\"route_id\":\"r-order\","
-            + "\"idempotency_key\":\"order-1001\","
-            + "\"priority\":\"high\","
-            + "\"payload\":{\"title\":\"支付超时\",\"content\":\"订单 A1024 支付超时\"}"
-            + "}";
+base = os.environ.get("BASE", "http://127.0.0.1:8080")
+token = os.environ.get("TOKEN", "")
+if not token:
+    raise SystemExit("请先设置环境变量 TOKEN")
 
-        HttpClient client = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(5))
-            .build();
-
-        RuntimeException lastErr = null;
-        for (int attempt = 0; attempt < 4; attempt++) {
-            HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(base + "/v1/notify"))
-                .timeout(Duration.ofSeconds(10))
-                .header("Authorization", "Bearer " + token)
-                .header("Content-Type", "application/json")
-                .header("Idempotency-Key", "order-1001") // 重试沿用同一个键
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
-            try {
-                HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
-                int code = resp.statusCode();
-                if (code == 200 || code == 202) {
-                    System.out.println(code + " " + resp.body());
-                    return;
-                }
-                if (code < 500) {
-                    throw new IllegalStateException(code + " " + resp.body()); // 4xx 不重试
-                }
-                lastErr = new RuntimeException(code + " " + resp.body());
-            } catch (java.io.IOException e) {
-                lastErr = new RuntimeException(e);
-            }
-            Thread.sleep(200L * (1L << attempt)); // 200/400/800/1600ms
-        }
-        throw lastErr;
-    }
+payload = {
+    "route_id": os.environ.get("ROUTE_ID", "r-demo"),
+    "idempotency_key": "py-demo-1",  # 同一次业务重试请保持不变
+    "priority": "high",
+    "payload": {"title": "hello from Python", "content": "first notification"},
 }
+
+req = urllib.request.Request(
+    f"{base}/v1/notify",
+    data=json.dumps(payload).encode("utf-8"),
+    method="POST",
+    headers={
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "Idempotency-Key": payload["idempotency_key"],
+    },
+)
+try:
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        print("HTTP", resp.status, resp.read().decode("utf-8"))
+except urllib.error.HTTPError as e:
+    print("HTTP", e.code, e.read().decode("utf-8"))
 ```
 
-### JavaScript（Node 18+ / 浏览器）
+### curl
 
-```javascript
-const BASE = process.env.BASE;
-const TOKEN = process.env.TOKEN;
-
-const payload = {
-  app_id: 'billing',
-  route_id: 'r-order',
-  idempotency_key: 'order-1001', // 重试时保持不变
-  priority: 'high',
-  payload: { title: '支付超时', content: '订单 A1024 支付超时' },
-};
-
-let lastErr;
-for (let attempt = 0; attempt < 4; attempt++) {
-  try {
-    const res = await fetch(`${BASE}/v1/notify`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${TOKEN}`,
-        'Content-Type': 'application/json',
-        'Idempotency-Key': payload.idempotency_key,
-      },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (res.ok) {
-      console.log(res.status, await res.json()); // 202=已入队；200=幂等命中/去重/预演
-      return;
-    }
-    const text = await res.text();
-    if (res.status < 500) throw new Error(`${res.status} ${text}`); // 4xx 不重试
-    lastErr = new Error(`${res.status} ${text}`);
-  } catch (err) {
-    lastErr = err; // 网络错误可重试
-  }
-  await new Promise((r) => setTimeout(r, 200 * 2 ** attempt));
-}
-throw lastErr;
+```bash
+export TOKEN="你的 token"          # PowerShell: $env:TOKEN = "你的 token"
+export BASE="http://127.0.0.1:8080"
+curl -sS -X POST "$BASE/v1/notify" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: curl-demo-1" \
+  -d '{"route_id":"r-demo","priority":"high",
+       "payload":{"title":"hello from curl","content":"first notification"}}'
 ```
 
 ## 发完之后：确认送达

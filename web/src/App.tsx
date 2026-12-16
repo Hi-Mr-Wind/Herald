@@ -66,6 +66,15 @@ export default function App() {
         </nav>
         <div className="foot">
           <a
+            className="foot-site"
+            href="https://herald.sms4j.com/"
+            target="_blank"
+            rel="noreferrer"
+            title="打开 Herald 官网"
+          >
+            官网 herald.sms4j.com ↗
+          </a>
+          <a
             href="#"
             onClick={(e) => {
               e.preventDefault();

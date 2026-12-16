@@ -159,8 +159,12 @@ resp.headers  // { "content-type": "application/json", ... }
 |---|---|
 | `host.crypto.hmac_sha256(key, msg)` | HMAC-SHA256 十六进制 |
 | `host.crypto.hmac_sha256_base64(key, msg)` | HMAC-SHA256 Base64（钉钉/飞书加签常用） |
+| `host.crypto.hmac_sha1(key, msg)` / `hmac_sha1_base64(key, msg)` | HMAC-SHA1 十六进制 / Base64（阿里云、七牛） |
 | `host.crypto.sha256(msg)` | SHA-256 十六进制 |
+| `host.crypto.sha256_base64(msg)` | SHA-256 原始摘要的 Base64（华为云 X-WSSE） |
+| `host.crypto.sha1(msg)` | SHA-1 十六进制（网易云信 CheckSum） |
 | `host.crypto.base64_encode(s)` / `base64_decode(s)` | Base64 编解码 |
+| `host.crypto.hmac(alg, key, msg, opts)` | 通用 HMAC：`alg` 为 `sha1`/`sha256`；`opts.key_encoding` 为 `utf8`/`hex`/`base64`；`opts.output_encoding` 为 `hex`/`base64`/`base64url`。用于 TC3 等需要把原始 HMAC 字节作为下一轮密钥的签名链 |
 
 ::: warning 声明的是"组"，不是算法
 `permissions.crypto: ["hmac-sha256"]` 只是文档性声明：**列表非空即注入整个 crypto 组**（含 sha256/base64）。权限粒度到组，不到单个算法。

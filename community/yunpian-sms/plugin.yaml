@@ -1,0 +1,15 @@
+id: yunpian-sms
+name: 云片短信
+version: 1.0.0
+author: Herald Community
+description: 云片短信模板发送接口（tpl_single_send）：API Key 鉴权，支持模板变量与状态回调地址。
+runtime: script-js
+entry: send.js
+config_schema: config.schema.json
+mode: outbound
+capabilities: [text]
+permissions:
+  http: true
+  hosts: ["sms.yunpian.com"]
+limits:
+  timeout_ms: 10000

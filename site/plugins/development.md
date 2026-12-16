@@ -149,7 +149,7 @@ return { ok: false, retryable: false, error: "鉴权失败" };   // 失败且不
 | 函数 | 权限 | 说明 |
 |---|---|---|
 | `host.http.get/post/put/del/request(url, opts)` | `http` | 碰网络的唯一出口；`opts` 支持 `headers`/`json`/`body`/`timeoutMs`，返回 `{status, text, json, headers}` |
-| `host.crypto.hmac_sha256(key, s)` · `hmac_sha256_base64` · `sha256` · `base64_encode` · `base64_decode` | `crypto` | 签名在宿主算，脚本不自带密码学 |
+| `host.crypto.hmac_sha256` · `hmac_sha256_base64` · `hmac_sha1` · `hmac_sha1_base64` · `sha256` · `sha256_base64` · `sha1` · `base64_encode/decode` · `hmac(alg, key, msg, opts)` | `crypto` | 签名/摘要在宿主算，脚本不自带密码学；通用 `hmac` 支持 hex/base64 原始密钥链与 base64url 输出 |
 | `host.render(tpl, data)` | `render` | 内核模板引擎（函数同 declarative） |
 | `host.smtp.send({server:{host,port,username,password,tls}, from, to, subject, text, html})` | `smtp` | 发邮件，`tls: auto/none/starttls/tls`（`auto` 按端口推断） |
 | `host.mqtt.publish({host, port, client_id, username, password, tls, topic, payload, qos, retain})` | `mqtt` | 发布（QoS 0/1），成功以 PUBACK 到达为准 |

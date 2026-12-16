@@ -1,0 +1,41 @@
+{
+  "title": "网易云信短信渠道配置",
+  "description": "网易云信短信模板发送接口（/sms/sendtemplate.action）配置。",
+  "type": "object",
+  "required": ["app_key", "app_secret", "template_id"],
+  "properties": {
+    "app_key": {
+      "type": "string",
+      "title": "AppKey",
+      "description": "网易云信应用 AppKey。"
+    },
+    "app_secret": {
+      "type": "string",
+      "title": "AppSecret",
+      "description": "网易云信应用 AppSecret，用于计算 CheckSum = SHA1(AppSecret + Nonce + CurTime)。",
+      "x-secret": true
+    },
+    "template_id": {
+      "type": "string",
+      "title": "模板 ID",
+      "description": "已审核通过的短信模板 ID（templateid）；可在 payload.template_id 中覆盖。"
+    },
+    "need_up": {
+      "type": "boolean",
+      "title": "需要短信上行",
+      "default": false,
+      "description": "是否开通短信上行抄送；未开通请保持 false。"
+    },
+    "param_keys": {
+      "type": "string",
+      "title": "模板参数顺序（可选）",
+      "description": "逗号分隔，例如 code,expire。payload.template_params 为对象或 variables 有多个变量时，按此顺序整理为数组。"
+    },
+    "endpoint": {
+      "type": "string",
+      "title": "接口地址",
+      "default": "https://api.netease.im/sms/sendtemplate.action",
+      "description": "通常无需修改；修改为其他域名时需同时调整 plugin.yaml 的 hosts 白名单。"
+    }
+  }
+}

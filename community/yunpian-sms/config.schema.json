@@ -1,0 +1,41 @@
+{
+  "title": "云片短信渠道配置",
+  "description": "云片短信模板单发接口（/v2/sms/tpl_single_send.json）配置。",
+  "type": "object",
+  "required": ["api_key", "template_id"],
+  "properties": {
+    "api_key": {
+      "type": "string",
+      "title": "API Key",
+      "description": "云片控制台中的 APIKEY。",
+      "x-secret": true
+    },
+    "template_id": {
+      "type": "string",
+      "title": "模板 ID",
+      "description": "云片控制台已审核通过的模板 ID（tpl_id）；可在 payload.template_id 中覆盖。"
+    },
+    "template_name": {
+      "type": "string",
+      "title": "单变量模板参数名",
+      "default": "code",
+      "description": "payload 未提供 template_params 或 variables 时，把消息正文填入这个模板变量。"
+    },
+    "param_keys": {
+      "type": "string",
+      "title": "模板参数顺序（可选）",
+      "description": "逗号分隔，例如 code,expire。payload.template_params 为数组或 variables 有多个变量时，按此顺序取键。"
+    },
+    "callback_url": {
+      "type": "string",
+      "title": "状态报告回调地址（可选）",
+      "description": "短信发送后云片推送发送报告的地址；留空则不下发。"
+    },
+    "endpoint": {
+      "type": "string",
+      "title": "接口地址",
+      "default": "https://sms.yunpian.com/v2/sms/tpl_single_send.json",
+      "description": "通常无需修改；修改为其他域名时需同时调整 plugin.yaml 的 hosts 白名单。"
+    }
+  }
+}

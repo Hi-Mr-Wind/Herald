@@ -1,0 +1,52 @@
+{
+  "title": "阿里云短信渠道配置",
+  "description": "阿里云短信服务 SendSms 接口配置。短信正文由已审核的模板与模板变量决定。",
+  "type": "object",
+  "required": ["access_key_id", "access_key_secret", "sign_name", "template_id"],
+  "properties": {
+    "access_key_id": {
+      "type": "string",
+      "title": "AccessKey ID",
+      "description": "RAM 用户的 AccessKey ID，建议只授予短信发送权限。"
+    },
+    "access_key_secret": {
+      "type": "string",
+      "title": "AccessKey Secret",
+      "description": "AccessKey ID 对应的密钥，用于 HMAC-SHA1 签名。",
+      "x-secret": true
+    },
+    "sign_name": {
+      "type": "string",
+      "title": "短信签名名称",
+      "description": "阿里云控制台已审核通过的签名名称（SignName）。"
+    },
+    "template_id": {
+      "type": "string",
+      "title": "模板 Code",
+      "description": "已审核通过的短信模板 Code，例如 SMS_123456789；可在 payload.template_id 中覆盖。"
+    },
+    "template_name": {
+      "type": "string",
+      "title": "单变量模板参数名",
+      "default": "code",
+      "description": "payload 未提供 template_params 或 variables 时，把消息正文填入这个模板变量。"
+    },
+    "param_keys": {
+      "type": "string",
+      "title": "模板参数顺序（可选）",
+      "description": "逗号分隔，例如 code,expire。payload.template_params 为数组或 variables 有多个变量时，按此顺序取键。"
+    },
+    "region_id": {
+      "type": "string",
+      "title": "地域 ID",
+      "default": "cn-hangzhou",
+      "description": "RegionId，一般保持默认 cn-hangzhou。"
+    },
+    "endpoint": {
+      "type": "string",
+      "title": "接口地址",
+      "default": "https://dysmsapi.aliyuncs.com/",
+      "description": "通常无需修改；修改为其他域名时需同时调整 plugin.yaml 的 hosts 白名单。"
+    }
+  }
+}

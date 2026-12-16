@@ -1,0 +1,16 @@
+id: huawei-sms
+name: 华为云短信
+version: 1.0.0
+author: Herald Community
+description: 华为云消息&短信服务（batchSendSms/v1）：X-WSSE 鉴权，支持模板参数与状态回调地址。
+runtime: script-js
+entry: send.js
+config_schema: config.schema.json
+mode: outbound
+capabilities: [text]
+permissions:
+  http: true
+  crypto: [sha256]
+  hosts: ["*.myhuaweicloud.com"]
+limits:
+  timeout_ms: 10000

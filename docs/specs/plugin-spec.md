@@ -142,7 +142,7 @@ function send(msg, cfg, host) {
 |---|---|---|
 | `host.http.get/post/put/del/request` | `http` | **脚本碰网络的唯一出口**。SSRF 防护、hosts 白名单（含重定向链复验）、超时、审计日志均在宿主执行 |
 | `host.render(tpl, msg)` | `render` | 内核模板引擎渲染 |
-| `host.crypto.hmac_sha256/hmac_sha256_base64/base64/sha256` | `crypto` | 签名计算由宿主实现，脚本不自带密码学（hex 与 base64 两种 HMAC 输出） |
+| `host.crypto.hmac_sha256/hmac_sha256_base64/hmac_sha1/hmac_sha1_base64/sha256/sha256_base64/sha1/base64_encode/base64_decode` | `crypto` | 签名与摘要由宿主实现，脚本不自带密码学。`hmac(alg, key, msg, opts)` 通用入口：`alg=sha1|sha256`，`key_encoding=utf8|hex|base64`，`output_encoding=hex|base64|base64url`（用于 TC3 等链式 HMAC 的原始字节密钥） |
 | `host.url_encode(s)` | — | URL 百分号编码，始终注入（签名串拼接常用） |
 | `host.smtp.send(opts)` | `smtp` | 邮件发送（net/smtp + PLAIN；tls: auto/none/starttls/tls），口令永不入日志 |
 | `host.json.encode/decode` | — | 始终注入 |

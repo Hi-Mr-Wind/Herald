@@ -1,0 +1,49 @@
+{
+  "title": "华为云短信渠道配置",
+  "description": "华为云消息&短信服务发送接口（/sms/batchSendSms/v1）配置。",
+  "type": "object",
+  "required": ["app_key", "app_secret", "sender", "template_id", "app_url"],
+  "properties": {
+    "app_key": {
+      "type": "string",
+      "title": "APP Key",
+      "description": "短信应用管理中的 APP Key，用于 X-WSSE 的 Username。"
+    },
+    "app_secret": {
+      "type": "string",
+      "title": "APP Secret",
+      "description": "短信应用管理中的 APP Secret，用于计算 X-WSSE PasswordDigest。",
+      "x-secret": true
+    },
+    "sender": {
+      "type": "string",
+      "title": "短信签名通道号",
+      "description": "国内短信签名对应的通道号（from），例如 csms100000001。"
+    },
+    "signature": {
+      "type": "string",
+      "title": "短信签名名称（可选）",
+      "description": "使用国内短信通用模板时填写；普通模板可留空。"
+    },
+    "template_id": {
+      "type": "string",
+      "title": "模板 ID",
+      "description": "已审核通过的模板 ID；可在 payload.template_id 中覆盖。"
+    },
+    "app_url": {
+      "type": "string",
+      "title": "APP 接入地址",
+      "description": "控制台应用管理中的 APP 接入地址，例如 https://smsapi.cn-north-4.myhuaweicloud.com:443。插件会自动追加 /sms/batchSendSms/v1。"
+    },
+    "status_callback": {
+      "type": "string",
+      "title": "状态报告回调地址（可选）",
+      "description": "接收短信状态报告的 HTTPS 地址；留空则不下发 statusCallback。"
+    },
+    "param_keys": {
+      "type": "string",
+      "title": "模板参数顺序（可选）",
+      "description": "逗号分隔，例如 code,expire。payload.template_params 为对象或 variables 有多个变量时，按此顺序整理为数组。"
+    }
+  }
+}

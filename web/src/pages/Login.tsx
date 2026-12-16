@@ -420,8 +420,13 @@ export default function Login() {
         <p className="login-side-note">初始账号 admin / 123456，首次登录后请立即修改密码。</p>
       </main>
 
-      {/* 右下角版权 / 版本小字 */}
-      <div className="login-foot">© {new Date().getFullYear()} Herald · Apache-2.0 · v0.1.0</div>
+      {/* 右下角版权 / 版本 / 官网小字 */}
+      <div className="login-foot">
+        © {new Date().getFullYear()} Herald · Apache-2.0 · v0.1.0 ·{' '}
+        <a href="https://herald.sms4j.com/" target="_blank" rel="noreferrer" title="打开 Herald 官网">
+          herald.sms4j.com ↗
+        </a>
+      </div>
     </div>
   );
 }

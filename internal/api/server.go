@@ -71,11 +71,18 @@ func (s *Server) Handler() http.Handler {
 	s.registerMetricsRoutes(mux)
 
 	// 管理台 SPA（构建产物内嵌，HashRouter 只需根路径与静态资源）。
+	// public/ 下的根级文件（logo-dark.svg / icon.svg / favicon.*）也必须能直接
+	// 访问：只挂 /assets/ 会让 /logo-dark.svg 404，表现为登录页与顶栏 logo 消失。
 	if webRoot, err := fs.Sub(webFS, "web"); err == nil {
 		files := http.FileServer(http.FS(webRoot))
 		mux.Handle("GET /assets/", files)
 		mux.HandleFunc("GET /{$}", serveIndex(webRoot))
 		mux.HandleFunc("GET /admin", serveIndex(webRoot))
+		// 兜底静态文件：命中内嵌产物里的根级文件就返回，否则 404。
+		// 前端路由都在 # 之后（HashRouter），不依赖服务端回退到 index.html。
+		// 注意用无方法模式 "/"（而不是 "GET /"）：/mcp 等无方法注册的更具体
+		// 路径不会与它冲突（Go 1.22 ServeMux 的 pattern 包含关系）。
+		mux.Handle("/", files)
 	}
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

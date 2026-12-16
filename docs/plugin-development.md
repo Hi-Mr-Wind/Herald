@@ -142,7 +142,8 @@ function send(msg, config, host) {
 | 函数 | 权限 | 说明 |
 |---|---|---|
 | `host.http.get/post/put/del/request(url, opts)` | `http` | **碰网络的唯一出口**。opts 支持 headers/json/body/timeoutMs；返回 `{status, text, json, headers}` |
-| `host.crypto.hmac_sha256(key, s)` / `hmac_sha256_base64` / `sha256` / `base64_encode/decode` | `crypto` | 签名计算，返回 hex / base64 |
+| `host.crypto.hmac_sha256(key, s)` / `hmac_sha256_base64` / `hmac_sha1` / `hmac_sha1_base64` / `sha256` / `sha256_base64` / `sha1` / `base64_encode/decode` | `crypto` | 签名与摘要计算，返回 hex / base64 |
+| `host.crypto.hmac(alg, key, msg, opts)` | `crypto` | 通用 HMAC：`alg` 取 `sha1`/`sha256`；`opts.key_encoding` 取 `utf8`（默认）/`hex`/`base64`；`opts.output_encoding` 取 `hex`（默认）/`base64`/`base64url`。腾讯云 TC3 需把上一轮 HMAC 的原始字节（base64）作为下一轮密钥 |
 | `host.render(tpl, data)` | `render` | 模板渲染（函数同 declarative） |
 | `host.smtp.send({server:{host,port,username,password,tls}, from, to, subject, text, html})` | `smtp` | 发邮件，tls: auto/none/starttls/tls（auto 按端口推断） |
 | `host.url_encode(s)` | — | URL 百分号编码（签名串拼接常用），始终注入 |
@@ -310,6 +311,10 @@ SIGNATURE 不合法（`ErrBadSignatureFile`）/ 签名与清单不匹配（`ErrB
 | `plugins/mqtt-generic` | script-js | host.mqtt 发布、topic/payload 模板 |
 | `plugins/stream-sse` | hosted | SSE 在线订阅渠道（会话投递） |
 | `plugins/stream-ws` | hosted | WebSocket 在线订阅渠道（会话投递） |
+
+社区短信厂商插件见仓库 `community/`：`aliyun-sms`（RPC HMAC-SHA1）、`tencent-sms`（TC3 链式
+HMAC）、`huawei-sms`（X-WSSE + SHA-256）、`qiniu-sms`（Qiniu HMAC-SHA1）、`yunpian-sms`
+（表单模板变量）、`netease-sms`（SHA-1 CheckSum），可对照真实厂商签名阅读。
 
 ---
 

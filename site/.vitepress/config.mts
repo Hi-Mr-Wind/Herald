@@ -138,6 +138,7 @@ export default defineConfig({
           items: [
             { text: '插件体系总览', link: '/plugins/' },
             { text: '官方渠道清单', link: '/plugins/official' },
+            { text: '社区短信厂商插件', link: '/plugins/sms-community' },
             { text: '开发自己的插件', link: '/plugins/development' },
             { text: 'script-js 运行时参考', link: '/plugins/script-runtime' }
           ]

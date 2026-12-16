@@ -3,6 +3,7 @@ package scriptjs
 import (
 	"context"
 	"crypto/hmac"
+	"crypto/sha1"
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/base64"
@@ -10,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"log"
 	"log/slog"
@@ -65,7 +67,7 @@ func (h *hostEnv) throwType(format string, args ...any) {
 // 脚本访问得 undefined、调用即 TypeError）。host.json / host.log / host.time 始终注入。
 //
 //	http   → get/post/put/del/request   （caps.HTTP）
-//	crypto → hmac_sha256/sha256/base64_encode/base64_decode（caps.Crypto）
+//	crypto → hmac_sha256/hmac_sha1/sha256/sha1/base64_encode/base64_decode/hmac（caps.Crypto）
 //	render → render                     （caps.Render）
 //	smtp   → send                       （caps.SMTP）
 //	mqtt   → publish                    （caps.MQTT）
@@ -95,7 +97,12 @@ func (h *hostEnv) hostObject() map[string]any {
 		host["crypto"] = map[string]any{
 			"hmac_sha256":        h.hmacSHA256,
 			"hmac_sha256_base64": h.hmacSHA256Base64,
+			"hmac_sha1":          h.hmacSHA1,
+			"hmac_sha1_base64":   h.hmacSHA1Base64,
 			"sha256":             h.sha256Hex,
+			"sha256_base64":      h.sha256Base64,
+			"sha1":               h.sha1Hex,
+			"hmac":               h.hmac,
 			"base64_encode":      h.base64Encode,
 			"base64_decode":      h.base64Decode,
 		}
@@ -348,18 +355,116 @@ func hostAllowed(hostname string, whitelist []string) bool {
 func (h *hostEnv) hmacSHA256(call goja.FunctionCall) goja.Value {
 	key := h.strArg(call, 0, "crypto.hmac_sha256")
 	msg := h.strArg(call, 1, "crypto.hmac_sha256")
-	mac := hmac.New(sha256.New, []byte(key))
-	mac.Write([]byte(msg))
-	return h.vm.ToValue(hex.EncodeToString(mac.Sum(nil)))
+	return h.vm.ToValue(h.hmacEncoded("sha256", key, msg, hmacEncodingOpts{}))
 }
 
 // hmacSHA256Base64 返回 HMAC-SHA256 的 Base64（钉钉/飞书加签用；hmac_sha256 的十六进制变体）。
 func (h *hostEnv) hmacSHA256Base64(call goja.FunctionCall) goja.Value {
 	key := h.strArg(call, 0, "crypto.hmac_sha256_base64")
 	msg := h.strArg(call, 1, "crypto.hmac_sha256_base64")
-	mac := hmac.New(sha256.New, []byte(key))
-	mac.Write([]byte(msg))
-	return h.vm.ToValue(base64.StdEncoding.EncodeToString(mac.Sum(nil)))
+	return h.vm.ToValue(h.hmacEncoded("sha256", key, msg, hmacEncodingOpts{outputEncoding: "base64"}))
+}
+
+// hmacSHA1 返回 HMAC-SHA1 的十六进制（阿里云 RPC 签名等旧协议使用）。
+func (h *hostEnv) hmacSHA1(call goja.FunctionCall) goja.Value {
+	key := h.strArg(call, 0, "crypto.hmac_sha1")
+	msg := h.strArg(call, 1, "crypto.hmac_sha1")
+	return h.vm.ToValue(h.hmacEncoded("sha1", key, msg, hmacEncodingOpts{}))
+}
+
+// hmacSHA1Base64 返回 HMAC-SHA1 的 Base64（阿里云 RPC 签名、七牛签名使用）。
+func (h *hostEnv) hmacSHA1Base64(call goja.FunctionCall) goja.Value {
+	key := h.strArg(call, 0, "crypto.hmac_sha1_base64")
+	msg := h.strArg(call, 1, "crypto.hmac_sha1_base64")
+	return h.vm.ToValue(h.hmacEncoded("sha1", key, msg, hmacEncodingOpts{outputEncoding: "base64"}))
+}
+
+// hmac 是支持原始密钥链与多种输出的通用 HMAC：
+// host.crypto.hmac(alg, key, msg, {key_encoding, output_encoding})。
+// alg: sha1|sha256；key_encoding: utf8|hex|base64；output_encoding: hex|base64|base64url。
+// 腾讯云 TC3 签名需要把上一轮 HMAC 的原始字节作为下一轮密钥，故提供 base64 密钥输入。
+func (h *hostEnv) hmac(call goja.FunctionCall) goja.Value {
+	alg := h.strArg(call, 0, "crypto.hmac")
+	key := h.strArg(call, 1, "crypto.hmac")
+	msg := h.strArg(call, 2, "crypto.hmac")
+	opts := h.parseHMACOpts(call.Argument(3))
+	return h.vm.ToValue(h.hmacEncoded(alg, key, msg, opts))
+}
+
+type hmacEncodingOpts struct {
+	keyEncoding    string
+	outputEncoding string
+}
+
+func (h *hostEnv) parseHMACOpts(v goja.Value) hmacEncodingOpts {
+	o := hmacEncodingOpts{keyEncoding: "utf8", outputEncoding: "hex"}
+	if v == nil || goja.IsUndefined(v) || goja.IsNull(v) {
+		return o
+	}
+	var m map[string]any
+	if err := h.vm.ExportTo(v, &m); err != nil || m == nil {
+		h.throwType("crypto.hmac: opts 必须是对象")
+	}
+	if raw, ok := m["key_encoding"]; ok && raw != nil {
+		s, ok := raw.(string)
+		if !ok {
+			h.throwType("crypto.hmac: opts.key_encoding 必须是字符串")
+		}
+		o.keyEncoding = strings.ToLower(s)
+	}
+	if raw, ok := m["output_encoding"]; ok && raw != nil {
+		s, ok := raw.(string)
+		if !ok {
+			h.throwType("crypto.hmac: opts.output_encoding 必须是字符串")
+		}
+		o.outputEncoding = strings.ToLower(s)
+	}
+	return o
+}
+
+func (h *hostEnv) hmacEncoded(alg, key, msg string, opts hmacEncodingOpts) string {
+	var newHash func() hash.Hash
+	switch strings.ToLower(alg) {
+	case "sha1":
+		newHash = sha1.New
+	case "sha256":
+		newHash = sha256.New
+	default:
+		h.throwType("crypto.hmac: 不支持的算法 %q（可选 sha1|sha256）", alg)
+	}
+	keyBytes := []byte(key)
+	switch opts.keyEncoding {
+	case "", "utf8":
+		// 保持原字符串字节（默认，兼容旧行为）
+	case "hex":
+		b, err := hex.DecodeString(key)
+		if err != nil {
+			h.throwType("crypto.hmac: key_encoding=hex 的密钥不是合法 hex: %v", err)
+		}
+		keyBytes = b
+	case "base64":
+		b, err := base64.StdEncoding.DecodeString(key)
+		if err != nil {
+			h.throwType("crypto.hmac: key_encoding=base64 的密钥不是合法 base64: %v", err)
+		}
+		keyBytes = b
+	default:
+		h.throwType("crypto.hmac: 不支持的 key_encoding %q（可选 utf8|hex|base64）", opts.keyEncoding)
+	}
+	mac := hmac.New(newHash, keyBytes)
+	_, _ = mac.Write([]byte(msg))
+	sum := mac.Sum(nil)
+	switch opts.outputEncoding {
+	case "", "hex":
+		return hex.EncodeToString(sum)
+	case "base64":
+		return base64.StdEncoding.EncodeToString(sum)
+	case "base64url":
+		return base64.URLEncoding.EncodeToString(sum)
+	default:
+		h.throwType("crypto.hmac: 不支持的 output_encoding %q（可选 hex|base64|base64url）", opts.outputEncoding)
+	}
+	return ""
 }
 
 // urlEncode 对字符串做百分号编码（query 参数用；空格编码为 %20，
@@ -372,6 +477,20 @@ func (h *hostEnv) urlEncode(call goja.FunctionCall) goja.Value {
 func (h *hostEnv) sha256Hex(call goja.FunctionCall) goja.Value {
 	msg := h.strArg(call, 0, "crypto.sha256")
 	sum := sha256.Sum256([]byte(msg))
+	return h.vm.ToValue(hex.EncodeToString(sum[:]))
+}
+
+// sha256Base64 返回 SHA-256 原始摘要的 Base64（华为云 X-WSSE PasswordDigest 用）。
+func (h *hostEnv) sha256Base64(call goja.FunctionCall) goja.Value {
+	msg := h.strArg(call, 0, "crypto.sha256_base64")
+	sum := sha256.Sum256([]byte(msg))
+	return h.vm.ToValue(base64.StdEncoding.EncodeToString(sum[:]))
+}
+
+// sha1Hex 返回 SHA-1 的十六进制（网易云信 CheckSum 用）。
+func (h *hostEnv) sha1Hex(call goja.FunctionCall) goja.Value {
+	msg := h.strArg(call, 0, "crypto.sha1")
+	sum := sha1.Sum([]byte(msg))
 	return h.vm.ToValue(hex.EncodeToString(sum[:]))
 }
 

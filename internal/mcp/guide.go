@@ -218,7 +218,9 @@ host.json / host.log / host.time / host.url_encode 始终注入。
 | host.http.get / post / put / del / request(method, url, opts) | http | 碰网络的唯一出口。opts 支持 headers / json / body / timeoutMs；返回 {status, text, json, headers} |
 | host.crypto.hmac_sha256(key, s) | crypto | HMAC-SHA256，返回 hex 小写 |
 | host.crypto.hmac_sha256_base64(key, s) | crypto | HMAC-SHA256 的 Base64（钉钉/飞书加签用） |
-| host.crypto.sha256 / base64_encode / base64_decode | crypto | 摘要与编解码 |
+| host.crypto.hmac_sha1(key, s) / hmac_sha1_base64(key, s) | crypto | HMAC-SHA1 的 hex / Base64（阿里云、七牛） |
+| host.crypto.sha256 / sha256_base64 / sha1 / base64_encode / base64_decode | crypto | 摘要（hex 或原始摘要 Base64）与编解码 |
+| host.crypto.hmac(alg, key, s, opts) | crypto | 通用 HMAC：alg=sha1/sha256；opts.key_encoding=utf8/hex/base64；opts.output_encoding=hex/base64/base64url（TC3 链式签名） |
 | host.render(tpl, data) | render | 模板渲染（函数同 declarative：json / default / lower / upper / trim） |
 | host.smtp.send({server:{host,port,username,password,tls}, from, to, subject, text, html}) | smtp | 发邮件，tls 取 auto / none / starttls / tls |
 | host.json.encode / decode | — | 始终注入，JSON 编解码 |

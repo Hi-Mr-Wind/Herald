@@ -256,7 +256,7 @@ const LLM_PRESETS = [
   {
     name: 'DeepSeek',
     base: 'https://api.deepseek.com',
-    model: 'deepseek-chat',
+    model: 'deepseek-flash',
     note: '云端 · 需要 API Key（platform.deepseek.com 创建）',
   },
   {
@@ -944,7 +944,7 @@ export default function Settings() {
               <input
                 id="set-llm-model"
                 type="text"
-                placeholder="deepseek-chat / qwen2.5:14b"
+                placeholder="deepseek-flash / qwen2.5:14b"
                 value={llmModel}
                 disabled={loading || llmSaving}
                 onChange={(e) => {

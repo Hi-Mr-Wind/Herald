@@ -1,0 +1,16 @@
+id: netease-sms
+name: 网易云信短信
+version: 1.0.0
+author: Herald Community
+description: 网易云信短信模板发送（sendtemplate.action）：CheckSum 鉴权，支持模板参数数组与短信上行开关。
+runtime: script-js
+entry: send.js
+config_schema: config.schema.json
+mode: outbound
+capabilities: [text]
+permissions:
+  http: true
+  crypto: [sha1]
+  hosts: ["api.netease.im"]
+limits:
+  timeout_ms: 10000
