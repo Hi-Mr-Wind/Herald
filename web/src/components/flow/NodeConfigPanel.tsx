@@ -409,7 +409,7 @@ function NodeFormCard({ node, nodes, edges, channels, runInfo, onPatch, onIdChan
                 <button
                   type="button"
                   className={'mini' + (loopMode === 'over' ? '' : ' ghost')}
-                  style={loopMode === 'over' ? { borderColor: '#5aa9ff', color: '#5aa9ff' } : undefined}
+                  style={loopMode === 'over' ? { borderColor: 'var(--acc)', color: 'var(--acc)' } : undefined}
                   onClick={() => switchLoopMode('over')}
                 >
                   遍历集合
@@ -417,7 +417,7 @@ function NodeFormCard({ node, nodes, edges, channels, runInfo, onPatch, onIdChan
                 <button
                   type="button"
                   className={'mini' + (loopMode === 'count' ? '' : ' ghost')}
-                  style={loopMode === 'count' ? { borderColor: '#5aa9ff', color: '#5aa9ff' } : undefined}
+                  style={loopMode === 'count' ? { borderColor: 'var(--acc)', color: 'var(--acc)' } : undefined}
                   onClick={() => switchLoopMode('count')}
                 >
                   按次数
@@ -527,7 +527,7 @@ function NodeFormCard({ node, nodes, edges, channels, runInfo, onPatch, onIdChan
                 <button
                   type="button"
                   className={'mini' + (waitMode === 'at' ? '' : ' ghost')}
-                  style={waitMode === 'at' ? { borderColor: '#5aa9ff', color: '#5aa9ff' } : undefined}
+                  style={waitMode === 'at' ? { borderColor: 'var(--acc)', color: 'var(--acc)' } : undefined}
                   onClick={() => switchWaitMode('at')}
                 >
                   绝对时刻
@@ -535,7 +535,7 @@ function NodeFormCard({ node, nodes, edges, channels, runInfo, onPatch, onIdChan
                 <button
                   type="button"
                   className={'mini' + (waitMode === 'daily' ? '' : ' ghost')}
-                  style={waitMode === 'daily' ? { borderColor: '#5aa9ff', color: '#5aa9ff' } : undefined}
+                  style={waitMode === 'daily' ? { borderColor: 'var(--acc)', color: 'var(--acc)' } : undefined}
                   onClick={() => switchWaitMode('daily')}
                 >
                   每日固定
@@ -543,7 +543,7 @@ function NodeFormCard({ node, nodes, edges, channels, runInfo, onPatch, onIdChan
                 <button
                   type="button"
                   className={'mini' + (waitMode === 'expr' ? '' : ' ghost')}
-                  style={waitMode === 'expr' ? { borderColor: '#5aa9ff', color: '#5aa9ff' } : undefined}
+                  style={waitMode === 'expr' ? { borderColor: 'var(--acc)', color: 'var(--acc)' } : undefined}
                   onClick={() => switchWaitMode('expr')}
                 >
                   表达式

@@ -12,6 +12,8 @@ import {
   validateNewPassword,
   validatePasswordConfirm,
 } from '../lib/auth';
+import { useTheme } from '../lib/theme';
+import ThemeToggle from '../components/ThemeToggle';
 import '../components/auth.css';
 
 function errText(e: unknown, fallback: string): string {
@@ -178,6 +180,8 @@ const SLIDES: Slide[] = [
 const AUTOPLAY_MS = 5000;
 
 export default function Login() {
+  const theme = useTheme();
+  const logoSrc = theme === 'dark' ? '/logo-dark.svg' : '/logo.svg';
   // 已登录访问 /login → 自动进系统
   useEffect(() => {
     if (isLoggedIn()) window.location.hash = '#/';
@@ -267,6 +271,7 @@ export default function Login() {
 
   return (
     <div className="login-split">
+      <ThemeToggle className="login-theme-toggle" />
       {/* ── 左栏：写死的轮播宣传区 ── */}
       <aside
         className="login-hero"
@@ -278,7 +283,7 @@ export default function Login() {
         aria-label="产品宣传"
       >
         <div className="hero-brand">
-          <img src="/logo-dark.svg" alt="Herald" className="hero-logo-img" />
+          <img src={logoSrc} alt="Herald" className="hero-logo-img" />
         </div>
 
         <div className="hero-stage">
@@ -342,7 +347,7 @@ export default function Login() {
       <main className="login-side">
         <div className="auth-card">
           <div className="auth-brand">
-            <img src="/logo-dark.svg" alt="Herald" className="auth-logo-img" />
+            <img src={logoSrc} alt="Herald" className="auth-logo-img" />
           </div>
           <p className="auth-tagline">可靠的通知聚合平台</p>
 

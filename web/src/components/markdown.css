@@ -1,28 +1,58 @@
 /* 插件 README 渲染排版（scoped to .md-doc） */
 .md-doc {
+  --md-fg: #334155;
+  --md-heading: #0f172a;
+  --md-heading2: #172033;
+  --md-heading3: #24324d;
+  --md-link: #2563eb;
+  --md-strong: #0f172a;
+  --md-code-bg: #f1f5fb;
+  --md-pre-bg: #f6f8fc;
+  --md-border: #dbe3ef;
+  --md-quote-border: #93b4e6;
+  --md-quote-bg: #f3f7fd;
+  --md-quote-fg: #475569;
+  --md-th-bg: #f1f5fb;
+  --md-row-even: #f8fafd;
   font-size: 13.5px;
   line-height: 1.75;
-  color: #cfd8e6;
+  color: var(--md-fg);
   word-break: break-word;
 }
-.md-doc h1 { font-size: 20px; margin: 0 0 12px; color: #f2f6fc; border-bottom: 1px solid #24324d; padding-bottom: 8px; }
-.md-doc h2 { font-size: 16px; margin: 22px 0 10px; color: #e8eefb; }
-.md-doc h3 { font-size: 14px; margin: 18px 0 8px; color: #dfe7f5; }
+:root[data-theme="dark"] .md-doc {
+  --md-fg: #cfd8e6;
+  --md-heading: #f2f6fc;
+  --md-heading2: #e8eefb;
+  --md-heading3: #dfe7f5;
+  --md-link: #5aa9ff;
+  --md-strong: #f2f6fc;
+  --md-code-bg: #16233a;
+  --md-pre-bg: #0e1a2f;
+  --md-border: #24324d;
+  --md-quote-border: #33507e;
+  --md-quote-bg: #132038;
+  --md-quote-fg: #aebdd4;
+  --md-th-bg: #16233a;
+  --md-row-even: #101c30;
+}
+.md-doc h1 { font-size: 20px; margin: 0 0 12px; color: var(--md-heading); border-bottom: 1px solid var(--md-border); padding-bottom: 8px; }
+.md-doc h2 { font-size: 16px; margin: 22px 0 10px; color: var(--md-heading2); }
+.md-doc h3 { font-size: 14px; margin: 18px 0 8px; color: var(--md-heading3); }
 .md-doc p { margin: 8px 0; }
-.md-doc a { color: #5aa9ff; text-decoration: none; }
+.md-doc a { color: var(--md-link); text-decoration: none; }
 .md-doc a:hover { text-decoration: underline; }
-.md-doc strong { color: #f2f6fc; }
+.md-doc strong { color: var(--md-strong); }
 .md-doc code {
-  background: #16233a;
-  border: 1px solid #24324d;
+  background: var(--md-code-bg);
+  border: 1px solid var(--md-border);
   border-radius: 4px;
   padding: 1px 5px;
   font-size: 12px;
   font-family: ui-monospace, Consolas, monospace;
 }
 .md-doc pre {
-  background: #0e1a2f;
-  border: 1px solid #24324d;
+  background: var(--md-pre-bg);
+  border: 1px solid var(--md-border);
   border-radius: 8px;
   padding: 12px 14px;
   overflow-x: auto;
@@ -34,9 +64,9 @@
 .md-doc blockquote {
   margin: 10px 0;
   padding: 6px 14px;
-  border-left: 3px solid #33507e;
-  background: #132038;
-  color: #aebdd4;
+  border-left: 3px solid var(--md-quote-border);
+  background: var(--md-quote-bg);
+  color: var(--md-quote-fg);
   border-radius: 0 6px 6px 0;
 }
 .md-doc table {
@@ -48,11 +78,11 @@
   overflow-x: auto;
 }
 .md-doc th, .md-doc td {
-  border: 1px solid #24324d;
+  border: 1px solid var(--md-border);
   padding: 6px 10px;
   text-align: left;
 }
-.md-doc th { background: #16233a; color: #e8eefb; white-space: nowrap; }
-.md-doc tr:nth-child(even) td { background: #101c30; }
-.md-doc hr { border: none; border-top: 1px solid #24324d; margin: 18px 0; }
+.md-doc th { background: var(--md-th-bg); color: var(--md-heading2); white-space: nowrap; }
+.md-doc tr:nth-child(even) td { background: var(--md-row-even); }
+.md-doc hr { border: none; border-top: 1px solid var(--md-border); margin: 18px 0; }
 .md-doc img { max-width: 100%; border-radius: 6px; }

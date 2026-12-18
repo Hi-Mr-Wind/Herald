@@ -27,7 +27,7 @@
   border: 1px solid var(--a-line);
   border-radius: 14px;
   padding: 30px 28px 26px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--shadow-2);
 }
 
 .auth-card .auth-brand {
@@ -70,7 +70,7 @@
 .auth-card input {
   width: 100%;
   box-sizing: border-box;
-  background: var(--a-bg);
+  background: var(--input-bg);
   color: var(--a-fg);
   border: 1px solid var(--a-line);
   border-radius: 8px;
@@ -82,7 +82,7 @@
 .auth-card input:focus {
   outline: none;
   border-color: var(--a-acc);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .auth-btn {
@@ -92,7 +92,7 @@
   border-radius: 8px;
   border: 1px solid var(--a-acc);
   background: var(--a-acc);
-  color: #082f49;
+  color: var(--on-acc);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -105,9 +105,9 @@
   margin-top: 12px;
   padding: 9px 12px;
   border-radius: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.4);
-  background: rgba(248, 113, 113, 0.12);
-  color: #fecaca;
+  border: 1px solid rgba(224, 108, 117, 0.4);
+  background: var(--bad-soft);
+  color: var(--alert-bad-fg);
   font-size: 12.5px;
   line-height: 1.55;
 }
@@ -141,7 +141,7 @@
   border: 1px solid var(--a-line);
   border-radius: 12px;
   padding: 18px 20px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-1);
 }
 
 .akey-panel h3 {
@@ -157,7 +157,7 @@
 }
 
 .akey-desc code {
-  background: rgba(148, 163, 184, 0.12);
+  background: var(--chip-bg);
   border: 1px solid var(--a-line);
   border-radius: 5px;
   padding: 1px 6px;
@@ -168,7 +168,7 @@
 
 .akey-curl {
   margin: 8px 0 14px;
-  background: rgba(15, 23, 42, 0.7);
+  background: var(--code-bg);
   border: 1px solid var(--a-line);
   border-radius: 8px;
   padding: 10px 12px;
@@ -198,7 +198,7 @@
 .akey-create input {
   width: 100%;
   box-sizing: border-box;
-  background: rgba(15, 23, 42, 0.7);
+  background: var(--input-bg);
   color: var(--a-fg);
   border: 1px solid var(--a-line);
   border-radius: 8px;
@@ -209,14 +209,14 @@
 .akey-create input:focus {
   outline: none;
   border-color: var(--a-acc);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .akey-create button {
   padding: 8px 16px;
   border-radius: 8px;
   border: 1px solid var(--a-acc);
   background: var(--a-acc);
-  color: #082f49;
+  color: var(--on-acc);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -227,8 +227,8 @@
 /* 明文 Key 一次性展示 */
 .akey-once {
   margin: 6px 0 14px;
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(212, 162, 76, 0.45);
+  background: var(--warn-soft);
   border-radius: 10px;
   padding: 12px 14px;
 }
@@ -238,7 +238,7 @@
   font-weight: 700;
   margin-bottom: 8px;
 }
-.akey-once .akey-once-title b { color: #fde68a; }
+.akey-once .akey-once-title b { color: var(--alert-warn-fg); }
 .akey-once-row {
   display: flex;
   gap: 8px;
@@ -246,7 +246,7 @@
 }
 .akey-once-row code {
   flex: 1;
-  background: rgba(15, 23, 42, 0.75);
+  background: var(--code-bg);
   border: 1px solid var(--a-line);
   border-radius: 8px;
   padding: 8px 11px;
@@ -260,7 +260,7 @@
   border-radius: 8px;
   border: 1px solid var(--a-acc);
   background: var(--a-acc);
-  color: #082f49;
+  color: var(--on-acc);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -269,7 +269,7 @@
 }
 .akey-once-row button.copied {
   border-color: var(--a-ok);
-  background: rgba(74, 222, 128, 0.18);
+  background: var(--ok-soft);
   color: var(--a-ok);
 }
 
@@ -294,7 +294,7 @@
   vertical-align: middle;
   color: var(--a-fg);
 }
-.akey-table tbody tr:hover td { background: rgba(56, 189, 248, 0.06); }
+.akey-table tbody tr:hover td { background: var(--row-hover); }
 .akey-table .akey-prefix {
   font-family: Consolas, monospace;
   font-size: 11.5px;
@@ -309,8 +309,8 @@
   font-size: 11px;
   white-space: nowrap;
 }
-.akey-pill.ok { background: rgba(74, 222, 128, 0.14); color: var(--a-ok); }
-.akey-pill.bad { background: rgba(248, 113, 113, 0.14); color: var(--a-bad); }
+.akey-pill.ok { background: var(--ok-soft); color: var(--a-ok); }
+.akey-pill.bad { background: var(--bad-soft); color: var(--a-bad); }
 
 .akey-table .akey-actions { text-align: right; white-space: nowrap; }
 .akey-revoke {
@@ -326,7 +326,7 @@
 }
 .akey-revoke:hover:not(:disabled) {
   border-color: var(--a-bad);
-  background: rgba(248, 113, 113, 0.12);
+  background: var(--bad-soft);
 }
 .akey-revoke:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -337,14 +337,14 @@
   font-size: 12.5px;
 }
 .akey-msg.ok {
-  border: 1px solid rgba(74, 222, 128, 0.35);
-  background: rgba(74, 222, 128, 0.12);
-  color: #bbf7d0;
+  border: 1px solid rgba(77, 184, 131, 0.35);
+  background: var(--ok-soft);
+  color: var(--alert-ok-fg);
 }
 .akey-msg.bad {
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  background: rgba(248, 113, 113, 0.12);
-  color: #fecaca;
+  border: 1px solid rgba(224, 108, 117, 0.35);
+  background: var(--bad-soft);
+  color: var(--alert-bad-fg);
 }
 
 .akey-empty {
@@ -383,11 +383,45 @@
   --a-ok: var(--ok, #4db883);
   --a-bad: var(--bad, #e06c75);
   --a-warn: var(--warn, #d4a24c);
+  --hero-shell-bg: #eef3fb;
+  --hero-fg: #172033;
+  --hero-title: #0f172a;
+  --hero-sub: #475569;
+  --hero-arrow-border: rgba(100, 116, 139, 0.3);
+  --hero-arrow-bg: rgba(255, 255, 255, 0.78);
+  --hero-arrow-fg: #24324d;
+  --hero-arrow-hover-bg: rgba(255, 255, 255, 0.98);
+  --hero-arrow-hover-border: rgba(100, 116, 139, 0.55);
+  --hero-focus: var(--acc);
+  --hero-dot: rgba(71, 85, 105, 0.3);
+  --hero-dot-active: #334155;
+  --hero-dot-hover: rgba(71, 85, 105, 0.55);
+  --hero-foot: var(--dim);
+  --login-side-bg: #e9eff8;
+  --login-card-shadow: var(--shadow-2);
   position: relative;
   display: flex;
   width: 100%;
   min-height: 100vh;
   background: var(--a-bg);
+}
+:root[data-theme="dark"] .login-split {
+  --hero-shell-bg: #0a1122;
+  --hero-fg: #e8eefb;
+  --hero-title: #f2f6ff;
+  --hero-sub: #b9c6dd;
+  --hero-arrow-border: rgba(226, 236, 255, 0.28);
+  --hero-arrow-bg: rgba(10, 20, 38, 0.45);
+  --hero-arrow-fg: #dce7fb;
+  --hero-arrow-hover-bg: rgba(58, 96, 160, 0.5);
+  --hero-arrow-hover-border: rgba(226, 236, 255, 0.55);
+  --hero-focus: #7fb4ff;
+  --hero-dot: rgba(226, 236, 255, 0.32);
+  --hero-dot-active: #dce7fb;
+  --hero-dot-hover: rgba(226, 236, 255, 0.6);
+  --hero-foot: #56678a;
+  --login-side-bg: #0d1626;
+  --login-card-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
 }
 
 /* —— 左栏：写死的轮播宣传区（~55%） —— */
@@ -396,8 +430,16 @@
   flex: 0 0 55%;
   max-width: 55%;
   overflow: hidden;
-  background: #0a1122;
-  color: #e8eefb;
+  background: var(--hero-shell-bg);
+  color: var(--hero-fg);
+}
+
+/* 右上角主题切换（登录页无顶栏，直接挂在分栏容器上） */
+.login-theme-toggle {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  z-index: 30;
 }
 
 /* 左上角 logo：方标 + herald */
@@ -447,8 +489,40 @@
   visibility: visible;
 }
 
-/* 每张幻灯片配色（深蓝灰系，各不相同） */
+/* 每张幻灯片配色：白天为浅色同色系，深色主题恢复原深蓝灰渐变 */
 .hero-slide.hs-deliver {
+  --hero-accent: #2563eb;
+  --hero-accent-line: rgba(37, 99, 235, 0.35);
+  --hero-accent-soft: rgba(37, 99, 235, 0.08);
+  background:
+    radial-gradient(720px 520px at 82% 16%, rgba(37, 99, 235, 0.12), transparent 62%),
+    linear-gradient(150deg, #f5f9ff 0%, #e4efff 55%, #f2f7ff 100%);
+}
+.hero-slide.hs-plugin {
+  --hero-accent: #0f8f83;
+  --hero-accent-line: rgba(15, 143, 131, 0.35);
+  --hero-accent-soft: rgba(15, 143, 131, 0.08);
+  background:
+    radial-gradient(720px 520px at 80% 18%, rgba(15, 143, 131, 0.12), transparent 62%),
+    linear-gradient(150deg, #f2fbf9 0%, #def5f1 55%, #effaf8 100%);
+}
+.hero-slide.hs-flow {
+  --hero-accent: #5458d6;
+  --hero-accent-line: rgba(84, 88, 214, 0.35);
+  --hero-accent-soft: rgba(84, 88, 214, 0.08);
+  background:
+    radial-gradient(720px 520px at 80% 18%, rgba(84, 88, 214, 0.12), transparent 62%),
+    linear-gradient(150deg, #f6f6ff 0%, #e9e9ff 55%, #f3f3ff 100%);
+}
+.hero-slide.hs-ai {
+  --hero-accent: #b26a08;
+  --hero-accent-line: rgba(178, 106, 8, 0.35);
+  --hero-accent-soft: rgba(178, 106, 8, 0.1);
+  background:
+    radial-gradient(720px 520px at 80% 18%, rgba(178, 106, 8, 0.12), transparent 62%),
+    linear-gradient(150deg, #fffaf2 0%, #fdf0dd 55%, #fff8ee 100%);
+}
+:root[data-theme="dark"] .hero-slide.hs-deliver {
   --hero-accent: #5aa9ff;
   --hero-accent-line: rgba(90, 169, 255, 0.45);
   --hero-accent-soft: rgba(90, 169, 255, 0.13);
@@ -456,7 +530,7 @@
     radial-gradient(720px 520px at 82% 16%, rgba(90, 169, 255, 0.16), transparent 62%),
     linear-gradient(150deg, #0c1a30 0%, #12294a 55%, #0b1b31 100%);
 }
-.hero-slide.hs-plugin {
+:root[data-theme="dark"] .hero-slide.hs-plugin {
   --hero-accent: #2dd4bf;
   --hero-accent-line: rgba(45, 212, 191, 0.45);
   --hero-accent-soft: rgba(45, 212, 191, 0.12);
@@ -464,7 +538,7 @@
     radial-gradient(720px 520px at 80% 18%, rgba(45, 212, 191, 0.14), transparent 62%),
     linear-gradient(150deg, #0b2027 0%, #103540 55%, #0a1f2c 100%);
 }
-.hero-slide.hs-flow {
+:root[data-theme="dark"] .hero-slide.hs-flow {
   --hero-accent: #8b93ff;
   --hero-accent-line: rgba(139, 147, 255, 0.45);
   --hero-accent-soft: rgba(139, 147, 255, 0.13);
@@ -472,7 +546,7 @@
     radial-gradient(720px 520px at 80% 18%, rgba(139, 147, 255, 0.16), transparent 62%),
     linear-gradient(150deg, #131a38 0%, #232158 55%, #12172f 100%);
 }
-.hero-slide.hs-ai {
+:root[data-theme="dark"] .hero-slide.hs-ai {
   --hero-accent: #f2b04c;
   --hero-accent-line: rgba(242, 176, 76, 0.45);
   --hero-accent-soft: rgba(242, 176, 76, 0.12);
@@ -510,13 +584,13 @@
   line-height: 1.18;
   font-weight: 800;
   letter-spacing: 1px;
-  color: #f2f6ff;
+  color: var(--hero-title);
 }
 .hero-sub {
   margin: 0 0 22px;
   font-size: clamp(14px, 1.2vw, 17px);
   line-height: 1.85;
-  color: #b9c6dd;
+  color: var(--hero-sub);
 }
 .hero-tags {
   display: flex;
@@ -562,9 +636,9 @@
   height: 42px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(226, 236, 255, 0.28);
-  background: rgba(10, 20, 38, 0.45);
-  color: #dce7fb;
+  border: 1px solid var(--hero-arrow-border);
+  background: var(--hero-arrow-bg);
+  color: var(--hero-arrow-fg);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -573,12 +647,12 @@
 }
 .hero-arrow svg { width: 22px; height: 22px; }
 .hero-arrow:hover {
-  background: rgba(58, 96, 160, 0.5);
-  border-color: rgba(226, 236, 255, 0.55);
+  background: var(--hero-arrow-hover-bg);
+  border-color: var(--hero-arrow-hover-border);
 }
 .hero-arrow:focus-visible,
 .hero-dot:focus-visible {
-  outline: 2px solid #7fb4ff;
+  outline: 2px solid var(--hero-focus);
   outline-offset: 2px;
 }
 .hero-prev { left: 22px; }
@@ -601,15 +675,15 @@
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgba(226, 236, 255, 0.32);
+  background: var(--hero-dot);
   cursor: pointer;
   transition: width 0.25s ease, background 0.25s ease;
 }
 .hero-dot.is-active {
   width: 26px;
-  background: #dce7fb;
+  background: var(--hero-dot-active);
 }
-.hero-dot:hover { background: rgba(226, 236, 255, 0.6); }
+.hero-dot:hover { background: var(--hero-dot-hover); }
 
 /* —— 右栏：登录卡片（~45%，略浅纯色底） —— */
 .login-side {
@@ -620,7 +694,7 @@
   align-items: center;
   justify-content: center;
   padding: 40px 24px;
-  background: #0d1626;
+  background: var(--login-side-bg);
 }
 .login-side .auth-card {
   width: min(400px, 100%);
@@ -628,7 +702,7 @@
   border: 1px solid var(--a-line);
   border-radius: 16px;
   padding: 32px 30px 28px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--login-card-shadow);
 }
 
 /* logo 区：产品名 herald + 一句 tagline */
@@ -645,7 +719,7 @@
   height: 36px;
   border-radius: 10px;
   background: var(--a-acc);
-  color: #0b1220;
+  color: var(--on-acc);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -687,7 +761,7 @@
   right: 26px;
   bottom: 16px;
   z-index: 20;
-  color: #56678a;
+  color: var(--hero-foot);
   font-size: 11px;
   letter-spacing: 0.3px;
   pointer-events: none;
@@ -742,7 +816,7 @@
 .pw-form input {
   width: 100%;
   box-sizing: border-box;
-  background: rgba(15, 23, 42, 0.7);
+  background: var(--input-bg);
   color: var(--a-fg);
   border: 1px solid var(--a-line);
   border-radius: 8px;
@@ -753,6 +827,6 @@
 .pw-form input:focus {
   outline: none;
   border-color: var(--a-acc);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .pw-form .auth-btn { margin-top: 16px; }
